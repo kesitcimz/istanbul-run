@@ -154,7 +154,8 @@ function drawPlayer(){
  circle(x,y-s*2.23,s*.43,skin);
  rect(x-s*.4,y-s*2.63,s*.8,s*.24,character===3?"#e7d063":"#29201b");
 }
-function start(){
+let audioCtx;function tone(f,d=.15,delay=0,type="sine"){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+d)}catch(e){}}function warning(){tone(880,.16,0,"square");tone(440,.25,.2,"square");try{const u=new SpeechSynthesisUtterance("Yetersiz bakiye");u.lang="tr-TR";speechSynthesis.speak(u)}catch(e){}}
+function start(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}tone(660,.12);
  playerName=$("username").value.trim()||"Misafir";
  character=Number($("character").value);
  score=0;coins=0;speed=.32;lane=0;visualLane=0;
@@ -171,7 +172,7 @@ function end(){
  try{localStorage.setItem("istanbulBest",best)}catch(e){}
  $("result").textContent=playerName+" | Skor: "+Math.floor(score);
  $("record").textContent="Rekor: "+best+" • Altın: "+coins;
- $("over").classList.remove("hidden");
+ warning();const notice=document.createElement("div");notice.textContent="⛔ YETERSİZ BAKİYE";notice.style.cssText="position:fixed;inset:0;display:grid;place-items:center;background:#390000bb;color:white;font:bold 30px Arial;text-align:center;z-index:99;pointer-events:none";document.body.appendChild(notice);setTimeout(()=>{notice.remove();$("over").classList.remove("hidden")},2200);
 }
 function loop(t){
  if(!running)return;
@@ -201,7 +202,7 @@ function loop(t){
  if(o.z<=.065&&!o.hit){
  o.hit=true;
  if(o.l===lane){
- if(o.kind==="coin")coins++;
+ if(o.kind==="coin"){coins++;tone(1050,.12);tone(1450,.1,.08)}
  else{end();return}
  }}
  if(o.z<-.08||o.z>1||o.hit)continue;
@@ -218,7 +219,7 @@ function loop(t){
  requestAnimationFrame(loop);
 }
 function move(d){lane=Math.max(-1,Math.min(1,lane+d))}
-function leap(){if(jump===0)velocity=4.5}
+function leap(){if(jump===0){velocity=4.5;tone(420,.12)}}
 addEventListener("keydown",e=>{
  if(!running)return;
  if(e.key==="ArrowLeft"||e.key==="a")move(-1);
