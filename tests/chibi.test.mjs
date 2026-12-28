@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { PLAYERS, createRun } from '../src/core.mjs?v=62';
+import { PLAYERS, createRun } from '../src/core.mjs?v=63';
 import { buildModels } from '../src/players.mjs';
 import { challengeUrl, readChallenge, scoreSnapshot, fillScoreCard, prepareShare } from '../src/score-card.mjs';
 
@@ -57,7 +57,7 @@ test('challenge links replace previous targets and never include account data', 
   const base = 'https://example.org/game/?challenge=420&key=old#discard';
   const run = scoreSnapshot({ ...createRun(1), score: 1357 }, 'nickname', 3);
   const { url, text } = prepareShare(run, base);
-  assert.equal(url, 'https://example.org/game/?v=6.2&challenge=1357');
+  assert.equal(url, 'https://example.org/game/?v=6.3&challenge=1357');
   assert.equal(url, challengeUrl(base, 1357));
   assert.equal(readChallenge(new URL(url).search), 1357);
   assert.match(text, /Osimhen.*1\.357/);
@@ -78,7 +78,7 @@ test('same articulated model supports seated preview, run, jump, all kits and di
       const avatar = model.human(new T.Scene());
       assert.ok(model.ready());
       for (const player of PLAYERS) {
-        for (const outfit of ['classic', 'away', 'gold', 'night', 'cup']) {
+        for (const outfit of ['classic', 'away', 'gold', 'night', 'cup', 'bosporus']) {
           avatar.dress(player, outfit);
           avatar.idle(1, 0.1);
           assert.ok(avatar.body.position.y < 0);

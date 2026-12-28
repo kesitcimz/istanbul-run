@@ -1,8 +1,19 @@
-# ISTANBUL RUN — KESITCIMZ | V6.2 · İstanbul Kupası
+# ISTANBUL RUN — KESITCIMZ | V6.3 · Görevler ve Altın Top
 
-[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=6.2) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
+[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=6.3) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
 
 Boğaz'dan gece arenasına uzanan üç şeritli futbol koşusu. Altı futbolcu arasında geçiş yapmak için portrelere dokun, okları kullan veya oyuncuyu yana kaydır. Seçtiğin takım menünün, formanın ve sahanın renklerini belirler. Karakter seçimi ve maçta aynı hareketli 3B modeller kullanılır. Chibi kadrosunda Fenerbahçe için Asensio ve Lukaku, Galatasaray için Barış Alper Yılmaz ve Osimhen, Beşiktaş için Trossard ve Vlahović yer alır. Kadro ve forma tasarımları bu oyuna özeldir. Ön ve arka dokular ayrı 3B yüzeyleri kaplar. Koşu adımları hıza bağlıdır. Zıplamanın yüksekliğini ortak simülasyon belirler.
+
+## Görevler ve Altın Top
+
+**Görevler** ekranında bir hedefin yanındaki **Takip et** düğmesine dokun. Maçta sayacın ilerler. Seçmediğin görevler de sayılır. Hedefe ulaşınca gösterge sonraki göreve geçer. Maçı bitirince sonuç ekranındaki görev satırından veya ana menüden ilgili sekmeyi açıp **Ödülleri al** düğmesine dokun.
+
+- **Günlük** bölümünde üç maç bitir, 30 top topla ve iki gol at. Her gün iki ek görev değişir. Çalım, altın top, güçlendirme, mıknatıs, mesafe, seri ve puan görevlerinden ikisi gelir.
+- **Hat-trick bonusu** için aynı gün beş görevden üçünü tamamlayıp ödüllerini al. İlk gün 50 ek top kazanırsın. Art arda her gün 5 top eklenir. Yedinci günden itibaren günlük bonus 80 toptur. Bir günü kaçırırsan seri yeniden başlar.
+- **Haftalık** bölümünde üç farklı takımla maç bitir, 12 altın top topla ve toplam 3.000 metre koş. Üç hedefin kendi ödüllerine ek olarak 150 top kazanırsın. İlk kez tamamlayıp ödülü aldığında **Boğaz Işığı** forması gardırobunda kalıcı olarak açılır.
+- **Altın top** altın halkası ve parıltılarıyla görünür. Mıknatısla da çekilir. Normal top gibi sayılır ve maç sonunda bakiyene ayrıca 5 top kazandırır. Sıralama puanına fazladan katkısı yoktur.
+
+Maçı yarıda bırakırsan görev ilerlemesi kaydolmaz. Görevler bitiş anına göre İstanbul saatiyle her gece 00.00'da, haftalık görevler pazartesi 00.00'da yenilenir. Ödülleri yenilenmeden önce al. Görevler, seri, gardırop ve bakiye bu tarayıcıda saklanır. Çevrimiçi skor kaydı ayrı çalışır.
 
 ## İstanbul Kupası
 

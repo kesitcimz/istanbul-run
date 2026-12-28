@@ -1715,3 +1715,210 @@ select {
 #over:not(.expanded) .zoom i {
   display: none;
 }
+
+/* Mission centre */
+#missions { padding: 20px; }
+#missions h2 { margin-bottom: 14px; }
+#mission-tabs { margin-bottom: 14px; }
+#mission-tabs button {
+  position: relative;
+  font-size: .88rem;
+  min-height: 40px;
+  padding: 5px 8px;
+}
+#mission-tabs .has-prize::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  position: absolute;
+  top: -3px;
+  right: 5px;
+  border: 2px solid #132646;
+  background: #54ffbf;
+}
+#task-hero {
+  --accent: #ffcd54;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0 0 12px;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 94% 30%, #f8ae433a, transparent 48%),
+    linear-gradient(105deg, #282753, #192744);
+  padding: 15px 33% 15px 16px;
+  color: var(--accent);
+  border: 1px solid #e7bb6538;
+}
+#task-hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 60%;
+  background: repeating-linear-gradient(120deg, transparent 0 13px, #ffffff09 13px 21px);
+  transform: skew(-14deg) translateX(6%);
+}
+#task-hero.weekly {
+  --accent: #6bffda;
+  border-color: #20d9c059;
+  background: radial-gradient(circle at right, #0b8b95, transparent 50%), linear-gradient(105deg,#112c45,#0a3c57);
+}
+#task-hero svg {
+  position: absolute;
+  right: 4%;
+  width: min(27%, 116px);
+  top: 50%;
+  transform: translateY(-50%);
+  filter: drop-shadow(0 7px 10px #020a21a6);
+}
+.weekly .prize-cup, #task-hero:not(.weekly) .prize-shirt { display: none; }
+#task-kicker {
+  font-size: .68rem;
+  letter-spacing: .09em;
+  font-weight: 900;
+}
+#task-prize {
+  display: block;
+  color: white;
+  font: clamp(29px, 7vw, 38px)/1 Run;
+  margin-block: 5px;
+}
+#task-sub {
+  display: block;
+  color: #e4eeff;
+  font-size: .82rem;
+  line-height: 1.35;
+}
+.stamps {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+.stamps i {
+  width: 24%;
+  height: 5px;
+  transform: skew(-15deg);
+  background: #fff3;
+}
+.stamps .filled { background: var(--accent); }
+#task-claim {
+  width: 100%;
+  min-height: 44px;
+  font-weight: 900;
+  border-radius: 9px;
+  background: #60efbd;
+  color: #032229;
+}
+#task-notice:not(:empty) {
+  color: #78fed2;
+  font-size: .9rem;
+  font-weight: 700;
+  margin-top: 10px;
+}
+.mission-heading, .task-values {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+.mission-heading {
+  color: var(--muted);
+  font-size: .79rem;
+  margin-block: 17px 6px;
+}
+.mission-heading b { color: #fff; font-size: .9rem; }
+.task-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0,1fr) 80px;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.task-row i {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffffff0f;
+  color: #a9c1e0;
+}
+.task-row.tracking i, .task-pin[aria-pressed=true] { color: var(--team); }
+.task-row b { font-size: .94rem; }
+.task-row.finished i, .task-state { color: #6af4c6; }
+.task-state { text-align: center; }
+.task-pin {
+  background: #223654;
+  border: 1px solid #bddcff26;
+  border-radius: 9px;
+  min-height: 40px;
+  font-size: .8rem;
+}
+.task-pin:disabled { opacity: 1; background: transparent; border-color: currentColor; }
+.task-meter {
+  height: 5px;
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 7px 0 5px;
+  background: #ffffff22;
+}
+.task-meter div { height: 100%; background: var(--team); }
+.finished .task-meter div { background: #66edbd; }
+.task-values {
+  font-size: .73rem;
+  font-weight: 700;
+  color: #c5d6ea;
+  font-variant-numeric: tabular-nums;
+}
+.task-values span:last-child { color: #ffd578; }
+.team-ticks { display: flex; gap: 4px; margin: 6px 0; }
+.team-ticks span {
+  font-size: 11px;
+  font-weight: 800;
+  color: #b2bfd4;
+  background: #ffffff17;
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+.team-ticks .played { color: #64efc4; background: #4af2c121; }
+#missions .task-hint { margin: 12px 0 0; font-size: .8rem; color: #afc3dc; }
+#task-live, #mission-result {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-weight: 700;
+}
+#task-live { margin-top: 7px; color: #e1ebff; font-size: .77rem; }
+#task-live i { color: var(--team); font-size: 16px; }
+#live-progress { margin-left: auto; font-variant-numeric: tabular-nums; }
+#task-live.finished, #task-live.finished i { color: #67ffbf; }
+#mission-result {
+  justify-content: flex-start;
+  text-align: left;
+  color: #e4eeff;
+  padding: 7px 10px;
+  background: #ffffff0a;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: .87rem;
+}
+#mission-result.has-prize { background: #19c18e20; color: #88ffda; border-color: #69bfaa6b; }
+#mission-result i:last-child { margin-left: auto; }
+@media (max-width: 440px) {
+  #missions { padding: 15px; }
+  #mission-tabs button { font-size: .79rem; padding-inline: 4px; }
+  #task-kicker { font-size: .63rem; letter-spacing: .04em; }
+  #task-hero { padding: 12px 29% 12px 12px; }
+  #task-hero svg { right: 2%; }
+  #task-sub { font-size: .75rem; }
+  .task-row { grid-template-columns: 29px minmax(0, 1fr) 68px; gap: 8px; padding: 10px 0; }
+  .task-row i { height: 29px; font-size: 17px; }
+  .task-row b { font-size: .84rem; }
+  .team-ticks span { padding-inline: 5px; }
+  .task-pin, .mission-heading, .mission-heading b { font-size: .76rem; }
+}
+@media (max-height: 580px) {
+  #task-live { margin-top: 3px; font-size: .69rem; }
+  #hud .location { display: none; }
+}

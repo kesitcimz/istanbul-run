@@ -1,5 +1,5 @@
-import { PLAYERS, defenderLane, magnetReach } from './core.mjs?v=62';
-import { magneticField } from './magnet.mjs?v=62';
+import { PLAYERS, defenderLane, magnetReach } from './core.mjs?v=63';
+import { magneticField } from './magnet.mjs?v=63';
 export const laneX = (l) => l * 3.15;
 export function matchObjects(T, scene, model, soft) {
   const { box, sphere, material, texture, human, line, shadow } = model;
@@ -144,7 +144,19 @@ export function matchObjects(T, scene, model, soft) {
       }
     } else {
       item.shade = shadow(g, 0.97);
-      item.pickup = kind === 'ball' ? football(g) : power(kind, g);
+      if (kind === 'goldBall') {
+        item.pickup = football(g, true);
+        const orbit = group(g);
+        item.orbit = orbit;
+        const ring = mesh(new T.TorusGeometry(0.51, 0.024, 5, 24), material(0xffcf32, true), orbit);
+        ring.rotation.x = 0.75;
+        const gem = new T.OctahedronGeometry(0.075);
+        for (const side of [-1, 1]) {
+          const spark = mesh(gem, material(0xfff6ab, true), orbit);
+          spark.position.x = side * 0.51;
+          spark.scale.y = 2;
+        }
+      } else item.pickup = kind === 'ball' ? football(g) : power(kind, g);
     }
     return item;
   }
@@ -168,7 +180,7 @@ export function matchObjects(T, scene, model, soft) {
       }
     for (const o of s.rows) {
       const dist = o.at - s.dist,
-        key = o.style || o.kind;
+        key = o.golden ? 'goldBall' : o.style || o.kind;
       if (dist > (soft ? 64 : 86)) continue;
       let it = active.get(o);
       if (!it) {
@@ -186,6 +198,11 @@ export function matchObjects(T, scene, model, soft) {
         if (ball) {
           it.pickup.rotation.x = phase * 0.3;
           field.attract(it, o, s, x, look, dist, limit);
+          if (it.orbit) {
+            it.orbit.position.y = it.pickup.position.y;
+            it.orbit.rotation.z = phase * 0.46;
+            it.orbit.scale.copy(it.pickup.scale);
+          }
         }
       }
       if (!it.actor) continue;

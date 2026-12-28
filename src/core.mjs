@@ -16,7 +16,8 @@ export const PLAYERS = [
   { name: 'Vlahović', number: 9, team: 2, skin: 0xe7a383, build: 1.04 }
 ];
 export const CUP_DISTANCE = 1200,
-  CUP_REWARD = 60;
+  CUP_REWARD = 60,
+  GOLD_REWARD = 5;
 export const ROUNDS = ['ÇEYREK FİNAL', 'YARI FİNAL', 'FİNAL'];
 export function difficulty(meters) {
   return Math.min(1, Math.max(0, meters) / 1300);
@@ -72,6 +73,9 @@ export function createRun(seed, { map = 0 } = {}) {
     rows: [],
     nextRow: 45,
     coins: 0,
+    goldBalls: 0,
+    powers: 0,
+    magnetic: 0,
     dribbles: 0,
     goals: 0,
     combo: 0,
@@ -155,7 +159,9 @@ function spawn(s) {
   // Collectible runs cease to reveal every safe lane at higher difficulty.
   if (n < 3 || rand() > 0.12 + d * 0.55) {
     const count = 2 + Number(rand() > 0.38);
-    for (let j = 0; j < count; j++) s.rows.push({ kind: 'ball', lane: safe, at: row - 8 + j * 4 });
+    // Decorate an existing ball without consuming RNG or changing the score replay.
+    for (let j = 0; j < count; j++)
+      s.rows.push({ kind: 'ball', lane: safe, at: row - 8 + j * 4, golden: n % 4 === 2 && j === 0 });
   }
   if (row >= s.nextPower) {
     const powers = ['shield', 'magnet', 'turbo'];
@@ -215,8 +221,14 @@ function meet(s, o) {
       s.coins++;
       s.bonus += 10 * multiplier(s);
       combo(s);
-      if (s.magnet) s.lastPullTick = s.tick;
-      event(s, 'ball', '', { magnetic: s.magnet > 0, combo: s.combo });
+      if (s.magnet) {
+        s.lastPullTick = s.tick;
+        s.magnetic++;
+      }
+      if (o.golden) s.goldBalls++;
+      event(s, 'ball', o.golden ? 'Altın top! +' + GOLD_REWARD + ' top' : '', {
+        magnetic: s.magnet > 0, combo: s.combo, golden: !!o.golden
+      });
     }
   } else if (o.kind === 'defender' && o.lane === s.lane) {
     if (
@@ -245,6 +257,7 @@ function meet(s, o) {
     if (o.kind === 'shield') s.shield = true;
     if (o.kind === 'magnet') s.magnet = 60 * 7;
     if (o.kind === 'turbo') s.turbo = 60 * 3;
+    s.powers++;
     reward(s);
     event(s, 'power', POWER_NAMES[o.kind] + ' AKTİF!', { power: o.kind });
   }
