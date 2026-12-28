@@ -1,4 +1,4 @@
-import { rng, TEAMS } from './core.mjs?v=64';
+import { rng, TEAMS } from './core.mjs?v=65';
 
 export function stadium(T, scene, model, soft) {
   const rand = rng(61825),

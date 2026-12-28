@@ -1,6 +1,6 @@
-import { recordMissions, weekKey } from './missions.mjs?v=64';
-export { dayKey, weekKey } from './missions.mjs?v=64';
-import { TEAMS, CUP_REWARD, GOLD_REWARD } from './core.mjs?v=64';
+import { recordMissions, weekKey } from './missions.mjs?v=65';
+export { dayKey, weekKey } from './missions.mjs?v=65';
+import { PLAYERS, TEAMS, CUP_REWARD, GOLD_REWARD } from './core.mjs?v=65';
 const KEY = 'istanbulRunV5';
 const read = (key, fallback) => {
   try {
@@ -51,7 +51,7 @@ export function loadProfile() {
   if (!p.weeks || typeof p.weeks !== 'object') p.weeks = {};
   if (!p.daily || typeof p.daily !== 'object') p.daily = {};
   p.wallet = Math.max(0, Number(p.wallet) || 0);
-  p.selected = Math.max(0, Math.min(5, Number(p.selected) || 0));
+  p.selected = Math.max(0, Math.min(PLAYERS.length - 1, Math.floor(Number(p.selected) || 0)));
   return p;
 }
 export function persist(p) {

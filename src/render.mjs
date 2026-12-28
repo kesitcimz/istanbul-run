@@ -1,9 +1,9 @@
-import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=64';
-import { buildModels } from './players.mjs?v=64';
-import { stadium } from './stadium.mjs?v=64';
-import { matchObjects, laneX } from './objects.mjs?v=64';
+import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=65';
+import { buildModels } from './players.mjs?v=65';
+import { stadium } from './stadium.mjs?v=65';
+import { matchObjects, laneX } from './objects.mjs?v=65';
 import { MeshRenderer } from './software.mjs?v=60';
-import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=64';
+import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=65';
 
 export function createView(target, quality, portrait) {
   const T = window.THREE,
@@ -127,6 +127,7 @@ export function createView(target, quality, portrait) {
     }
     const turn = Math.exp(-6 * (t - change));
     hero.idle(t, 0.064 + 0.05 * turn);
+    matchBall.visible = !PLAYERS[selected].coach;
     hero.root.rotation.y = Math.PI + 0.056 - 0.34 * turn;
     matchBall.rotation.set(0.35, 0.26 + 0.085 * Math.sin(2.53 * t), 0.17);
     camera.fov = 29;
@@ -174,8 +175,10 @@ export function createView(target, quality, portrait) {
     chaseX += (look - chaseX) * (1 - Math.exp(-elapsed * 0.119));
     player.root.position.set(look, 0, 0);
     player.pose(phase, s.jump, s.skill > 0, !!cinema);
+    player.body.rotation.x = player.body.rotation.z = 0;
     player.react(cinema ? null : face);
-    followThrough(player, s, delta, cinema, reduced);
+    const pushed = s.reason === "push" && cinema > 0;
+    followThrough(player, s, delta, pushed ? 0 : cinema, reduced);
     effects(s, cinema, reduced);
     if (s.tick - s.lastGoalTick < 24 && !cinema && !s.slide) {
       const kick = Math.sin((Math.PI * (s.tick - s.lastGoalTick)) / 24);
@@ -195,7 +198,7 @@ export function createView(target, quality, portrait) {
     const phone = camera.aspect < 0.85;
     const chase = pursuit(s);
     referee.root.visible = !!chase || cinema > 0;
-    card.visible = cinema > 0;
+    card.visible = cinema > 0 && !pushed;
     let pull = 0;
     if (chase) {
       const { age, progress: p } = chase;
@@ -216,7 +219,41 @@ export function createView(target, quality, portrait) {
       cameraZ
     );
     camera.lookAt(look * 0.18, 1.12 - pull * 0.92, -12);
-    if (cinema) {
+    if (pushed) {
+      // Referee approaches from the runner's back, extends both arms at
+      // waist height, then the runner stumbles forward and lands.
+      const smooth = T.MathUtils.smoothstep;
+      const arrive = smooth(cinema, .02, .39);
+      const touch = smooth(cinema, .35, .50);
+      const fall = smooth(cinema, .47, .77);
+      const release = smooth(cinema, .55, .72);
+      const yaw = -.92;
+      player.pose(0, 0, false, true);
+      player.root.rotation.y = yaw;
+      player.body.scale.set(1,1,1);
+      player.body.rotation.set(-1.48*fall, 0, .12*fall);
+      player.body.position.set(0,.42*fall,0);
+      player.root.position.set(look + 1.12*fall,0,-.87*fall);
+      for (let i=0;i<2;i++) {
+        const side = i ? 1 : -1;
+        player.arms[i].a.rotation.set(-.55*fall,0,side*(.24+.68*fall));
+        player.arms[i].fore.rotation.x = .17+.32*fall;
+        player.legs[i].l.rotation.x = (i ? -.20 : .28)*fall;
+        player.legs[i].shin.rotation.x = -.35*fall;
+      }
+      referee.root.position.set(look - (2.6-1.95*arrive), 0, 2.12-1.57*arrive+.17*release);
+      referee.root.rotation.y = yaw;
+      referee.pose(cinema*28,0,false,arrive>.97);
+      for (let i=0;i<2;i++) {
+        const arm=referee.arms[i], side=i?1:-1;
+        arm.a.rotation.set(.82*touch*(1-release*.65),0,side*(.24-.13*touch));
+        arm.fore.rotation.set(.17+.55*touch*(1-release),0,0);
+      }
+      const f = reduced ? 1 : smooth(cinema,0,.22);
+      const distance = phone ? Math.max(5.5,2.7/camera.aspect) : 4.8;
+      camera.position.lerp(landing.set(look+distance*.8,2.35,distance*.64),f);
+      camera.lookAt(aiming.set(look*.18,1.12,-12).lerp(landing.set(look+.2+fall*.32,1.12-.34*fall,0),f));
+    } else if (cinema) {
       const f = reduced ? 1 : T.MathUtils.smoothstep(cinema, 0, 0.48);
       const rush = T.MathUtils.smoothstep(cinema, 0.18, 0.95);
       const raise = T.MathUtils.smoothstep(cinema, 0.52, 0.88);
@@ -233,16 +270,17 @@ export function createView(target, quality, portrait) {
     }
     cameraFX(camera, s, cinema, reduced);
     camera.updateProjectionMatrix();
-    if (cinema) {
+    if (cinema && !pushed) {
       camera.updateMatrixWorld();
       card.getWorldPosition(cardPoint).project(camera);
       card.visible = cinema < 0.84;
     }
     render(scene, sun);
-    if (cinema) return cardPoint;
+    if (cinema && !pushed) return cardPoint;
   }
   return {
     faces: setup.faces,
+    coachPortrait: setup.coachPortrait,
     get mode() {
       return gpu ? 'Three.js 3D • WebGL' : 'Three.js 3D • İşlemci';
     },

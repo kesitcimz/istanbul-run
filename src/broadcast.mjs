@@ -1,8 +1,19 @@
-import { HZ, RAGE, MASK, QUAKE_COOLDOWN, SPECIALS, pressure, finisher } from './core.mjs?v=64';
+import { HZ, RAGE, MASK, QUAKE_COOLDOWN, SPECIALS, pressure, finisher } from './core.mjs?v=65';
 
 // The chase camera sees the kit from behind. Keep the live reaction visible
 // using the same squad atlas as the 3D head and the share card.
-function expression(canvas, atlas, slot, focused, active, broken) {
+function expression(canvas, atlas, slot, focused, active, broken, coachPortrait) {
+  if (slot === 6) {
+    if (!coachPortrait?.width) return;
+    if (canvas.dataset.mode === 'coach') return;
+    canvas.dataset.mode = 'coach';
+    canvas.classList.remove('charged');
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const w = coachPortrait.width;
+    ctx.drawImage(coachPortrait, w * .375, 0, w * .235, w * .235, 0, 0, 256, 256);
+    return;
+  }
   if (!atlas?.width) return;
   const mode = [slot, focused, active, broken].join('/');
   if (canvas.dataset.mode === mode) return;
@@ -84,11 +95,11 @@ export function broadcast(get) {
     flash.hidden = false;
     flash.getAnimations?.().forEach(anim => { anim.currentTime = 0; });
   }
-  function update(s, atlas, reduced) {
+  function update(s, atlas, reduced, coachPortrait) {
     const p = pressure(s);
     const active = !!(s.mask || s.rage || s.turbo || s.shield || s.magnet || p === 1 ||
       s.tick - s.lastQuake < 45 || s.tick - s.lastStrike < 55);
-    expression(badge, atlas, s.player, !!(s.goal || s.rage || s.turbo || p > 0.7), active, !!s.rage);
+    expression(badge, atlas, s.player, !!(s.goal || s.rage || s.turbo || p > 0.7), active, !!s.rage, coachPortrait);
     const info = status(s, p);
     mode.hidden = !info;
     if (info) {

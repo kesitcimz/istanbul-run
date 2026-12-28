@@ -81,12 +81,57 @@ export function chibiHeads(T, soft) {
     cache.set(key, g);
     return g;
   }
+  // The coach has a separate sculpt rather than sampling a seventh cell
+  // outside the six-player atlas. Geometry follows the supplied portrait.
+  const sculpt = (parent) => {
+    const group = new T.Group();
+    parent.add(group);
+    const geo = new T.SphereGeometry(1, soft ? 12 : 24, soft ? 10 : 18);
+    const mats = new Map();
+    const ell = (c,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0) => {
+      if (!mats.has(c)) mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.84}));
+      const o = new T.Mesh(geo,mats.get(c));
+      o.position.set(x,y,z); o.scale.set(sx,sy,sz); o.rotation.set(rx,ry,rz);
+      group.add(o); return o;
+    };
+    const skin=0xe8ad86, hair=0x362721, beard=0xa87c66;
+    ell(skin,0,-.04,0,.436,.545,.435);
+    ell(skin,0,-.283,-.035,.359,.252,.36);
+    // Stubble, jaw, cheeks and short sideburns.
+    ell(beard,0,-.325,-.185,.307,.183,.236);
+    for (const d of [-1,1]) {
+      ell(skin,d*.245,-.17,-.25,.172,.195,.205);
+      ell(hair,d*.373,.124,.045,.09,.29,.30,0,0,d*.13);
+      ell(hair,d*.416,-.04,-.06,.035,.14,.115);
+      ell(0x794c37,d*.168,.001,-.358,.153,.104,.08);
+      ell(0xffead3,d*.17,.001,-.405,.113,.072,.052);
+      ell(0x704528,d*.164,.001,-.450,.045,.059,.023);
+      ell(0x171617,d*.164,.001,-.467,.024,.037,.012);
+      ell(0xffffff,d*.153,.018,-.477,.011,.014,.006);
+      ell(hair,d*.174,.116,-.395,.145,.041,.064,0,0,-d*.16);
+    }
+    ell(skin,0,-.058,-.392,.078,.164,.12);
+    ell(skin,0,-.147,-.485,.097,.073,.064);
+    ell(0xca8b71,0,-.282,-.391,.115,.033,.035);
+    ell(0x623f36,0,-.286,-.424,.106,.012,.012);
+    ell(skin,0,-.38,-.28,.168,.083,.115);
+    // Swept-back dark hair: cap and raised swept locks.
+    ell(hair,0,.296,.042,.443,.267,.421,-.10);
+    for(let i=0;i<9;i++) {
+      const x=(i-4)*.08;
+      ell(i%3===0?0x4e392d:hair,x,.395+.035*Math.cos(i*.6),-.11,.081,.20,.35,-.56,.08,-.24);
+    }
+    return group;
+  };
+  const coachImage = loader.load(new URL('../assets/okan-buruk.webp', import.meta.url).href);
   function mount(parent) {
     const face = new T.Mesh(half(0, false, false), front);
     const scalp = new T.Mesh(half(0, true, false), back);
     parent.add(face, scalp);
+    const coach = sculpt(parent); coach.visible = false;
     let expression, expressionCanvas, lastMode;
     function react(canvas) {
+      if (slot === 6) return;
       const mode = canvas?.dataset.mode;
       if (!mode || !mode.startsWith(slot + '/') || mode === slot + '/false/false/false') {
         face.material = front;
@@ -114,6 +159,10 @@ export function chibiHeads(T, soft) {
     function set(id, far) {
       slot = id;
       distant = far;
+      coach.visible = id === 6;
+      face.visible = scalp.visible = id !== 6;
+      face.material = front;
+      if (id === 6) return;
       face.geometry = half(slot, false, far);
       scalp.geometry = half(slot, true, far);
     }
@@ -125,7 +174,7 @@ export function chibiHeads(T, soft) {
       }
     };
   }
-  return { mount, faces: () => front.map.image, ready: () => !!front.map.image?.width && !!back.map.image?.width };
+  return { mount, faces: () => front.map.image, coachPortrait: () => coachImage.image, ready: () => !!front.map.image?.width && !!back.map.image?.width };
 }
 
 function atlasPoint(id, rear, row, sin, width) {

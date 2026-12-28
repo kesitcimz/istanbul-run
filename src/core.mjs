@@ -5,7 +5,7 @@ export const ACTIONS = ['left', 'right', 'jump', 'slide', 'action'];
 export const MASK = 6 * HZ, RAGE = 3 * HZ, QUAKE_COOLDOWN = 6 * HZ, SLIDE = 24;
 const PRESS_RAMP = 9 * HZ, PRESS_CYCLE = PRESS_RAMP + 4 * HZ;
 export const SPECIALS = ['Son Dakika Şutu', 'Kütlesel Deprem', 'Ciğersiz Pres',
-  'Maskeli Delirme', 'Son Dakika Şutu', ''];
+  'Maskeli Delirme', 'Son Dakika Şutu', '', 'Teknik direktör'];
 export function pressure(s, ahead = 0) {
   return s.player === 2 ? Math.min(1, ((s.tick + ahead) % PRESS_CYCLE) / PRESS_RAMP) : 0;
 }
@@ -23,7 +23,8 @@ export const PLAYERS = [
   { name: 'Barış Alper Yılmaz', menu: 'BARIŞ ALPER', shirt: 'BARIŞ', number: 53, team: 1, skin: 0xf1ae88, build: 1.04 },
   { name: 'Osimhen', number: 45, team: 1, skin: 0xb86d48, build: 1.02 },
   { name: 'Trossard', number: 19, team: 2, skin: 0xf2b497, build: 0.97 },
-  { name: 'Vlahović', number: 9, team: 2, skin: 0xe7a383, build: 1.04 }
+  { name: 'Vlahović', number: 9, team: 2, skin: 0xe7a383, build: 1.04 },
+  { name: 'Okan Buruk', number: 'TD', team: 1, skin: 0xe8ad86, build: 1.06, coach: true }
 ];
 export const CUP_DISTANCE = 1200,
   CUP_REWARD = 60,
@@ -359,8 +360,8 @@ function meet(s, o) {
     } else {
       s.ended = true;
       s.lastImpact = s.tick;
-      s.reason = 'red';
-      event(s, 'red', 'Hakem kırmızı kart gösterdi!');
+      s.reason = PLAYERS[s.player].coach ? 'push' : 'red';
+      event(s, s.reason, s.reason === 'push' ? 'Hakem Okan Buruk’u itti!' : 'Hakem kırmızı kart gösterdi!');
     }
   } else if (o.lane === s.lane && POWER_NAMES[o.kind]) {
     if (o.kind === 'shield') s.shield = true;

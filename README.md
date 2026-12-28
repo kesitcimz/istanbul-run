@@ -1,8 +1,8 @@
-# ISTANBUL RUN — KESITCIMZ | V6.4 · Özel hareketler
+# ISTANBUL RUN — KESITCIMZ | V6.5 · Okan Buruk
 
-[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=6.4) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
+[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=6.5) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
 
-Boğaz'dan gece arenasına uzanan üç şeritli futbol koşusu. Altı futbolcu arasında geçiş yapmak için portrelere dokun, okları kullan veya oyuncuyu yana kaydır. Seçtiğin takım menünün, formanın ve sahanın renklerini belirler. Karakter seçimi ve maçta aynı hareketli 3B modeller kullanılır. Chibi kadrosunda Fenerbahçe için Asensio ve Lukaku, Galatasaray için Barış Alper Yılmaz ve Osimhen, Beşiktaş için Trossard ve Vlahović yer alır. Kadro ve forma tasarımları bu oyuna özeldir. Ön ve arka dokular ayrı 3B yüzeyleri kaplar. Koşu adımları hıza bağlıdır. Zıplamanın yüksekliğini ortak simülasyon belirler.
+Boğaz'dan gece arenasına uzanan üç şeritli futbol koşusu. Yedi karakter arasında geçiş yapmak için portrelere dokun, okları kullan veya oyuncuyu yana kaydır. Seçtiğin takım menünün, formanın ve sahanın renklerini belirler. Karakter seçimi ve maçta aynı hareketli 3B modeller kullanılır. Chibi kadrosunda Fenerbahçe için Asensio ve Lukaku, Galatasaray için Barış Alper Yılmaz ve Osimhen, Beşiktaş için Trossard ve Vlahović yer alır. Galatasaray teknik direktörü Okan Buruk da siyah kıyafetle oynanabilir; ikinci korumasız çarpışmada özel hakem müdahalesi ve düşme sahnesi oynar. Kadro ve forma tasarımları bu oyuna özeldir. Ön ve arka dokular ayrı 3B yüzeyleri kaplar. Koşu adımları hıza bağlıdır. Zıplamanın yüksekliğini ortak simülasyon belirler.
 
 ## Özel hareketler
 
@@ -67,7 +67,7 @@ Three.js ile animasyonlu futbolcular, gölgeler, çim, tribünler, dalgalanan ba
 
 Çevrimiçi skor kaydı varsayılan olarak açıktır. Takma adın, takımın ve skorun herkese açıktır. Kişisel bilgilerini yazma. Ayarlar'dan çevrimiçi kaydı kapatabilirsin.
 
-- **Tüm zamanlar** her oyuncunun her takımdaki en iyi skorunu saklar. İlk 50 sonuç listelenir. Takım puanına o takımdaki her oyuncunun en iyi koşusu eklenir.
+- **Tüm zamanlar** her oyuncunun her takımdaki en iyi skorunu saklar. Tüm sonuçlar listelenir; 50 sınırı yoktur. Takım puanına o takımdaki her oyuncunun en iyi koşusu eklenir.
 - **Haftalık** tablo pazartesi 00.00'da İstanbul saatine göre yenilenir. Koşunun başladığı hafta esas alınır. Kalıcı rekor ve geçmiş korunur.
 - **Skorlarım** çevrimiçi rekorunu ve son 10 koşunu gösterir. Ayarlar → Skorlarımı başka cihaza taşı bölümünde özel oyuncu kodunu kopyalayabilirsin. Bu kod hesap anahtarıdır. Gizli tut ve tarayıcı verilerini temizlemeden önce güvenli bir yerde sakla. Takma ad tek başına kayıtlarını geri getirmez.
 - **Cihaz** eski skorları ve yerel koşuları gösterir. Sunucuya bağlanmadan başlayan koşular cihazda kalır. Çevrimiçi başlayan bir koşunun sonucu bağlantı kesilirse tarayıcıda bekler. Oyun açıkken veya yeniden açıldığında, koşu başlangıcından itibaren 24 saat içinde tekrar gönderilebilir. Günlük görevler, gardırop ve top bakiyesi cihazda tutulur.

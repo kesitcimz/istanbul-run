@@ -1,4 +1,4 @@
-import { HZ, SLIDE, RAGE, pressure } from './core.mjs?v=64';
+import { HZ, SLIDE, RAGE, pressure } from './core.mjs?v=65';
 
 const clamp = x => Math.max(0, Math.min(1, x));
 const ease = x => clamp(x) ** 2 * (3 - 2 * clamp(x));
@@ -89,7 +89,7 @@ export function fieldEffects(T, scene, model, player) {
         chip.scale.setScalar(1 - q * q);
       });
     }
-    cards.visible = !!cinema || s.tick - s.lastImpact < 32;
+    cards.visible = s.reason !== 'push' && (!!cinema || s.tick - s.lastImpact < 32);
     if (cards.visible) {
       const time = cinema ? cinema * 2.2 : (s.tick - s.lastImpact) / HZ;
       cards.position.y = 2.41 - 0.24 * ease(time / 0.3);

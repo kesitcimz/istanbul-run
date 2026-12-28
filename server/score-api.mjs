@@ -40,7 +40,7 @@ async function parseBody(request, limit) {
 export async function leaderboard(db, period) {
   const [ranking, totals] = await db.batch([
     db
-      .prepare('SELECT name,team,score FROM records WHERE period=? ORDER BY score DESC,saved, name LIMIT 50')
+      .prepare('SELECT name,team,score FROM records WHERE period=? ORDER BY score DESC,saved,name,owner,team')
       .bind(period),
     db.prepare('SELECT team,SUM(score) AS total FROM records WHERE period=? GROUP BY team').bind(period)
   ]);
@@ -105,6 +105,7 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
         const name = typeof data.name === 'string' ? data.name.normalize('NFC').trim() : '';
         if (
           !name ||
+          /^(misafir|guest)$/.test(name.toLocaleLowerCase('tr-TR').replace(/ı/g, 'i')) ||
           Array.from(name).length > 20 ||
           /[\p{Cc}\p{Cf}]/u.test(name) ||
           !Number.isInteger(data.player) ||
@@ -112,7 +113,7 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
         )
           return error(400, 'Geçersiz oyuncu');
         if (data.rules !== undefined && ![6, 64].includes(data.rules)) return error(400, 'Geçersiz oyun sürümü');
-        // The high word belongs to the server. 0 = 5.1, 1 = 6.0–6.3, 2–7 = 6.4 squad slot.
+        // The high word belongs to the server. 0 = 5.1, 1 = 6.0–6.3, 2 and above = deterministic squad slot.
         const tag = data.rules === 64 ? 2 + data.player : data.rules === 6 ? 1 : 0;
         const id = newKey(),
           seed = crypto.getRandomValues(new Uint32Array(1))[0];

@@ -1,10 +1,11 @@
-import { PLAYERS, TEAMS } from './core.mjs?v=64';
-import { chibiHeads } from './chibi.mjs?v=64';
+import { PLAYERS, TEAMS } from './core.mjs?v=65';
+import { chibiHeads } from './chibi.mjs?v=65';
 
 export function buildModels(T, soft) {
   const heads = chibiHeads(T, soft);
 
   function kit(player, outfit) {
+    if (player.coach) return {a: "#191a1d", b: "#242529", boots: "#141518"};
     const t = TEAMS[player.team];
     if (outfit === 'bosporus') return { a: '#073c54', b: '#36efcb', boots: '#41ffce' };
     return {
@@ -345,6 +346,7 @@ export function buildModels(T, soft) {
     oval(spine, skin, 0, 0.644, 0, 0.171, 0.15, 0.15);
     oval(body, shorts, 0, 0.638, 0, 0.349, 0.175, 0.258);
     const arms = [], legs = [];
+    let isCoach = false;
     for (const d of [-1, 1]) {
       const ear = joint(head, d * 0.435, -0.195, -0.018);
       ear.rotation.set(0, -d * 0.36, -d * 0.23);
@@ -387,7 +389,10 @@ export function buildModels(T, soft) {
       const studs = joint(foot);
       for (const x of [-0.063, 0.063]) for (const z of [-0.212, -0.105, 0.047])
         oval(studs, material(0x384152), x, -0.121, z, 0.024, 0.023, 0.025);
-      legs.push({ l, shin, foot, studs });
+      const trouserTop = oval(l, shorts, 0, -0.16, 0, 0.173, 0.21, 0.182);
+      const trouserBottom = oval(shin, shorts, 0, -0.134, 0, 0.139, 0.175, 0.144);
+      trouserTop.visible = trouserBottom.visible = false;
+      legs.push({ l, shin, foot, studs, trouserTop, trouserBottom });
     }
     if (ref) {
       oval(head, material(0x142334), 0, 0.325, 0, 0.519, 0.304, 0.56);
@@ -396,6 +401,7 @@ export function buildModels(T, soft) {
     }
     function dress(player, outfit = 'classic') {
       const k = kit(player, outfit);
+      isCoach = !!player.coach;
       skull.dress(player.face ?? PLAYERS.indexOf(player));
       skin.color.set(player.skin);
       inner.color.copy(skin.color).multiplyScalar(0.55);
@@ -410,7 +416,12 @@ export function buildModels(T, soft) {
         half.color.copy(flip ? trim.color : shirt.color);
         cuff.color.copy(flip ? shirt.color : trim.color);
       });
-      jersey.material = fabric(player, outfit, ref);
+      jersey.material = isCoach ? material(0x191a1d) : fabric(player, outfit, ref);
+      if (isCoach) shorts.color.set(0x191a1d);
+      for (const leg of legs) {
+        leg.trouserTop.visible = leg.trouserBottom.visible = isCoach;
+        leg.studs.visible = !isCoach;
+      }
       spine.scale.x = player.build;
       head.scale.x = 1.068 / player.build;
     }
@@ -442,6 +453,15 @@ export function buildModels(T, soft) {
     function idle(time, angle) {
       pose(0, 0, false, true);
       const breath = Math.sin(time * 2.53);
+      if (isCoach) {
+        spine.rotation.set(0, angle, 0.01 * breath);
+        arms.forEach(({a,fore},i) => {
+          const d = i ? 1 : -1;
+          a.rotation.set(.45,0,d*.12);
+          fore.rotation.set(1.05, d*.22, -d*1.36, 'ZXY');
+        });
+        return;
+      }
       body.position.y = -0.482;
       spine.rotation.set(0.043, angle, -0.015 + 0.018 * breath);
       spine.scale.y = 1 + 0.013 * breath;
@@ -461,7 +481,7 @@ export function buildModels(T, soft) {
     }
     function detail(distance) {
       skull.detail(distance);
-      for (const leg of legs) leg.studs.visible = distance < 9;
+      for (const leg of legs) leg.studs.visible = !isCoach && distance < 9;
       for (const arm of arms) arm.hand.visible = distance < 25;
     }
     root.traverse((m) => {
@@ -473,5 +493,5 @@ export function buildModels(T, soft) {
     pose(0, 0, false, true);
     return { root, body, spine, head, arms, legs, dress, pose, idle, detail, react: skull.react };
   }
-  return { box, sphere, line, human, material, texture, football, shadow, faces: heads.faces, ready: heads.ready };
+  return { box, sphere, line, human, material, texture, football, shadow, faces: heads.faces, coachPortrait: heads.coachPortrait, ready: heads.ready };
 }

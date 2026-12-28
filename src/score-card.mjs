@@ -1,4 +1,4 @@
-import { PLAYERS, TEAMS, MAPS, route, objective } from './core.mjs?v=64';
+import { PLAYERS, TEAMS, MAPS, route, objective } from './core.mjs?v=65';
 
 const fmt = (n) => Math.floor(n).toLocaleString('tr-TR');
 // Snapshot the finished run. The wallet, personal best and online team total are separate values.
@@ -16,8 +16,8 @@ export function scoreCardData(run, name, team) {
     goals: fmt(run.goals),
     balls: fmt(run.coins),
     red,
-    reason: red ? 'İkinci çarpışma' : 'Süre doldu',
-    card: red ? 'VAR / KIRMIZI KART' : 'MAÇ SONU',
+    reason: run.reason === 'push' ? 'Hakem itti' : red ? 'İkinci çarpışma' : 'Süre doldu',
+    card: run.reason === 'push' ? 'HAKEM MÜDAHALESİ' : red ? 'VAR / KIRMIZI KART' : 'MAÇ SONU',
     hook: 'Bu skoru geçebilecek misin?'
   };
 }
@@ -35,7 +35,7 @@ export function challengeUrl(base, score) {
   const url = new URL(base);
   url.search = '';
   url.hash = '';
-  url.searchParams.set('v', '6.4');
+  url.searchParams.set('v', '6.5');
   url.searchParams.set('challenge', String(score));
   return url.href;
 }
@@ -46,7 +46,7 @@ export function readChallenge(query) {
 }
 
 // Keep all text and the portrait inside the 264px / 288px story safe margins.
-export function fillScoreCard(canvas, run, faces) {
+export function fillScoreCard(canvas, run, faces, coachPortrait) {
   const fields = run.fields;
   canvas.width = 1080;
   canvas.height = 1920;
@@ -105,11 +105,14 @@ export function fillScoreCard(canvas, run, faces) {
     box(389, 267, 302, 65, 34, '#ffc53518', '#ffc53599');
     label('TEST KOŞUSU', 540, 300, 28, gold, 270);
   }
-  label('V6.4', 1003, 300, 29, muted, 135, 800, 'right');
+  label('V6.5', 1003, 300, 29, muted, 135, 800, 'right');
   label(fields.route, 540, 402, 29, cyan);
   label('ISTANBUL RUN', 540, 492, 93, white, 925, 950);
   box(165, 574, 750, 151, 77, '#101c2b', run.team.primary + 'ac');
-  if (faces?.width) {
+  if (run.player.coach && coachPortrait?.width) {
+    const w = coachPortrait.width;
+    g.drawImage(coachPortrait, w * .375, 0, w * .235, w * .235, 167, 555, 167, 167);
+  } else if (!run.player.coach && faces?.width) {
     const size = faces.width / 3;
     g.drawImage(faces, run.selected % 3 * size, Math.floor(run.selected / 3) * size, size, size,
       167, 555, 167, 167);
