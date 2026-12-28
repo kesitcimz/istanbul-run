@@ -1,8 +1,8 @@
-# ISTANBUL RUN — KESITCIMZ | V6.0 · İstanbul Kupası
+# ISTANBUL RUN — KESITCIMZ | V6.1 · İstanbul Kupası
 
-[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=6.0) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
+[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=6.1) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
 
-Boğaz'dan gece arenasına uzanan üç şeritli futbol koşusu. Altı futbolcu arasında geçiş yapmak için portrelere dokun, okları kullan veya oyuncuyu yana kaydır. Seçtiğin takım menünün, formanın ve sahanın renklerini belirler. Karakter seçimi ve maçta aynı hareketli 3B modeller kullanılır. Altı özgün avatar, üç takım ve forma numaralarıyla eşleşir. Yüzler ve KESITCIMZ formaları temsili tasarımlardır.
+Boğaz'dan gece arenasına uzanan üç şeritli futbol koşusu. Altı futbolcu arasında geçiş yapmak için portrelere dokun, okları kullan veya oyuncuyu yana kaydır. Seçtiğin takım menünün, formanın ve sahanın renklerini belirler. Karakter seçimi ve maçta aynı hareketli 3B modeller kullanılır. Chibi kadrosunda Fenerbahçe için Asensio ve Lukaku, Galatasaray için Barış Alper Yılmaz ve Osimhen, Beşiktaş için Trossard ve Vlahović yer alır. Kadro ve forma tasarımları bu oyuna özeldir. Ön ve arka dokular ayrı 3B yüzeyleri kaplar. Koşu adımları hıza bağlıdır. Zıplamanın yüksekliğini ortak simülasyon belirler.
 
 ## İstanbul Kupası
 
@@ -23,6 +23,10 @@ Three.js ile animasyonlu futbolcular, gölgeler, çim, tribünler, dalgalanan ba
 - Rakibe yaklaşınca dokun, ÇALIM düğmesini kullan veya E'ye bas. 90+4'te şut ibresi yeşile gelince aynı tuşla vur.
 - İlk isabette sarı, ikincide kırmızı kart görürsün. VAR bir isabeti engeller. Mıknatıs ve turbo da toplayabilirsin.
 - Görevlerle futbol topu kazan, gardıropta yeni formalar ve kramponlar aç. Maç sonunda 1080×1920 PNG hikâye kartını paylaşabilir veya bağlantıyla arkadaşına meydan okuyabilirsin.
+
+## Arkadaşınla paylaş
+
+Önizlemeye dokunarak kartı büyütebilirsin. Tekrar dokunmak veya Escape tuşuna basmak maç sonucuna döndürür. Maç sonunda oyuncu adı, futbolcu, takım, etap ve son koşunun puanı ile istatistikleri 1080×1920 PNG kartına işlenir. Misafir ve gemini-test için TEST KOŞUSU rozeti görünür. Arkadaşınla Paylaş, cihaz destekliyorsa kartı ve hedef bağlantısını paylaşım menüsüne iletir. Dosya paylaşamayan tarayıcılarda bağlantı paylaşılır veya kopyalanır. PNG indir ve Bağlantıyı kopyala ayrı ayrı kullanılabilir. Bağlantıda yalnızca sürüm ve puan hedefi yer alır. Hedefi yenmek için daha yüksek puan gerekir.
 
 ## Skorlar
 

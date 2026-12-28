@@ -12,7 +12,7 @@ import {
   objective,
   pursuit,
   CUP_DISTANCE
-} from './core.mjs?v=60';
+} from './core.mjs?v=61';
 import {
   loadProfile,
   persist,
@@ -24,10 +24,12 @@ import {
   MISSION_DATA,
   OUTFITS,
   teamName
-} from './profile.mjs?v=60';
-import { createView } from './render.mjs?v=60';
+} from './profile.mjs?v=61';
+import { createView } from './render.mjs?v=61';
 import { MatchAudio } from './audio.mjs?v=60';
 import * as cloud from './cloud.mjs?v=60';
+
+import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=61';
 
 const $ = (id) => document.getElementById(id);
 const p = loadProfile(),
@@ -63,6 +65,8 @@ PLAYERS.forEach((pl, i) => {
   const t = TEAMS[pl.team];
   btn.setAttribute('aria-label', pl.name);
   btn.title = pl.name;
+  btn.style.setProperty('--col', (i % 3) * 50 + '%');
+  btn.style.setProperty('--row', Math.floor(i / 3) * 100 + '%');
   btn.append(node('span', pl.number, 'kit-number'));
   btn.setAttribute('data-team', pl.team);
   btn.style.setProperty('--kit', t.primary);
@@ -77,11 +81,11 @@ function theme() {
   css.setProperty('--team', pl.team === 1 ? '#ff5543' : t.primary);
   css.setProperty('--team2', t.secondary);
   css.setProperty('--button-ink', '#080e1e');
-  $('player-name').textContent = pl.name;
+  $('player-name').textContent = pl.menu || pl.name.toUpperCase();
   $('team-name').textContent = t.name;
   $('player-number').textContent = pl.number;
 
-  $('portrait').setAttribute('aria-label', pl.name + ' temsili futbolcu portresi');
+  $('portrait').setAttribute('aria-label', pl.name + ' • 3D chibi futbolcu');
   [...$('squad').children].forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === selected)));
   p.selected = selected;
   persist(p);
@@ -349,16 +353,16 @@ $('mute').onclick = () => {
   showVoice();
   persist(p);
 };
-const target = Number(new URLSearchParams(location.search).get('challenge'));
-const challengeTarget = Number.isFinite(target) && target > 0 && target <= 1000000 ? Math.floor(target) : 0;
+const challengeTarget = readChallenge(location.search);
 if (challengeTarget) {
   display('challenge-target', true);
-  $('challenge-target').textContent = 'Arkadaşının hedefi ' + number(challengeTarget) + ' puan';
+  $('challenge-target').textContent = 'Arkadaşının skorunu geç • ' + number(challengeTarget) + ' puan';
 }
 let passed = false;
 async function start() {
   if (starting || !['menu', 'over'].includes(state) || $('drawer').open) return;
   starting = true;
+  clearResult();
   audio.unlock();
   p.name = $('username')
     .value.trim()
@@ -438,7 +442,7 @@ function updateHUD() {
   $('shot-needle').style.left = shotPosition(s) * 100 + '%';
   $('action').textContent =
     s.goal > 0 ? 'ŞUT' : s.cooldown > 0 ? 'ÇALIM ' + Math.ceil(s.cooldown / HZ) + 's' : 'ÇALIM';
-  if (challengeTarget && s.score >= challengeTarget && !passed) {
+  if (challengeTarget && s.score > challengeTarget && !passed) {
     passed = true;
     $('toast').textContent = 'Meydan okuma geçildi!';
     toastUntil = performance.now() + 1300;
@@ -448,6 +452,7 @@ function showMenu() {
   state = 'menu';
   audio.cancel();
   s = null;
+  clearResult();
   queue = [];
   display('menu', true);
   display('hud', false);
@@ -478,6 +483,7 @@ function resume() {
 function finish(now) {
   state = 'cinema';
   cinemaStart = now;
+  prepareResult();
   audio.stop();
   const localSaved = complete(p, s, p.name || 'Misafir', PLAYERS[selected].team);
   display('hud', false);
@@ -500,7 +506,7 @@ function finish(now) {
     s.coins + ' ⚽ Top • ' + s.dribbles + ' Çalım • ' + s.goals + ' Gol • x' + s.bestCombo + ' Seri';
   if (challengeTarget)
     $('breakdown').textContent +=
-      ' • ' + (s.score >= challengeTarget ? 'Meydan okuma kazanıldı!' : 'Hedef: ' + number(challengeTarget));
+      ' • ' + (s.score > challengeTarget ? 'Meydan okuma kazanıldı!' : 'Hedef: ' + number(challengeTarget));
   if (activeRun) {
     finishedId = activeRun.id;
     const item = cloud.remember(activeRun, runLog, s.tick);
@@ -579,6 +585,7 @@ function loop(now) {
       display('red', false);
       display('hud', false);
       display('over', true);
+      $('over').scrollTop = 0;
     }
   } else if (state === 'run') view.draw(s, selected, p.outfit);
   requestAnimationFrame(loop);
@@ -609,6 +616,11 @@ const keymap = {
   Enter: 'action'
 };
 addEventListener('keydown', (e) => {
+  if (state === 'over' && e.key === 'Escape' && $('over').classList.contains('expanded')) {
+    expandCard(false);
+    $('preview').focus();
+    return;
+  }
   if (state === 'run' && e.key === 'Escape') {
     pause();
     return;
@@ -645,83 +657,79 @@ addEventListener('resize', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
-function storyBlob() {
-  const c = document.createElement('canvas');
-  c.width = 1080;
-  c.height = 1920;
-  const g = c.getContext('2d'),
-    t = TEAMS[PLAYERS[selected].team];
-  const bg = g.createLinearGradient(0, 0, 1080, 1920);
-  bg.addColorStop(0, '#071619');
-  bg.addColorStop(0.62, t.secondary);
-  bg.addColorStop(1, '#071619');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 1080, 1920);
-  g.strokeStyle = t.primary;
-  g.lineWidth = 8;
-  g.strokeRect(45, 45, 990, 1830);
-  g.strokeStyle = '#ffffff28';
-  g.lineWidth = 3;
-  g.strokeRect(85, 700, 910, 760);
-  g.beginPath();
-  g.arc(540, 1080, 240, 0, Math.PI * 2);
-  g.stroke();
-  const text = (v, y, size, color = '#fff', weight = '900') => {
-    g.font = weight + ' ' + size + 'px Arial';
-    g.fillStyle = color;
-    g.textAlign = 'center';
-    g.fillText(v, 540, y, 910);
-  };
-  text('KESITCIMZ', 180, 44, t.primary);
-  text('ISTANBUL RUN', 350, 100);
-  text('DERBİ DEVRİMİ', 440, 44, t.primary);
-  text(PLAYERS[selected].name, 600, 60);
-  text(t.name, 666, 46, t.primary);
-  text(number(s.score), 1030, 165);
-  text('PUAN', 1145, 52, t.primary);
-  text(p.name || 'Misafir', 1280, 66);
-  text(number(s.dist) + ' m  •  ' + s.coins + ' TOP', 1430, 43);
-  text(s.goals + ' GOL  •  ' + s.dribbles + ' ÇALIM', 1510, 43);
-  text('REKORUMU GEÇ!', 1740, 58, t.primary);
-  text('KESITCIMZ  /  V6.0', 1820, 28, '#c2d1d2');
-  return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
+let lastResult = null;
+function expandCard(expanded) {
+  $('preview').setAttribute('aria-expanded', String(expanded));
+  $('preview').setAttribute('aria-label', expanded ? 'Maç sonucuna dön' : 'Skor kartını büyüt');
+  $('over').classList.toggle('expanded', expanded);
+  $('over').scrollTop = 0;
 }
+$('preview').onclick = () => expandCard(!$('over').classList.contains('expanded'));
+function clearResult() {
+  expandCard(false);
+  if (lastResult?.url) URL.revokeObjectURL(lastResult.url);
+  lastResult = null;
+  $('download').removeAttribute('href');
+  $('story').removeAttribute('src');
+}
+function prepareResult() {
+  const run = scoreSnapshot(s, p.name, selected);
+  lastResult = { run, png: null };
+  $('share-status').textContent = '';
+  display('share-link', false);
+  $('download').setAttribute('aria-disabled', 'true');
+  $('story').setAttribute('alt', run.fields.player + ' • ' + run.player.name + ' • ' + number(run.score) + ' puan');
+  // Encode before the click. Waiting on a canvas inside a click handler can
+  // exhaust transient user activation in iOS Safari.
+  try {
+    const card = fillScoreCard(document.createElement('canvas'), run, view.faces());
+    card.toBlob((png) => {
+      if (lastResult?.run !== run) return;
+      lastResult.png = png;
+      if (png) {
+        lastResult.url = URL.createObjectURL(png);
+        $('download').href = lastResult.url;
+        $('download').removeAttribute('aria-disabled');
+        $('story').src = lastResult.url;
+      }
+      if (!png) $('share-status').textContent = 'Kart oluşturulamadı. Bağlantıyı paylaşabilirsin.';
+    }, 'image/png');
+  } catch {
+    $('share-status').textContent = 'Kart oluşturulamadı. Bağlantıyı paylaşabilirsin.';
+  }
+}
+async function copyChallenge() {
+  const snapshot = lastResult;
+  if (!snapshot) return;
+  const url = challengeUrl(location.href, snapshot.run.score);
+  try {
+    await navigator.clipboard.writeText(url);
+    if (lastResult !== snapshot) return;
+    display('share-link', false);
+    $('share-status').textContent = 'Meydan okuma bağlantısı kopyalandı.';
+  } catch {
+    if (lastResult !== snapshot) return;
+    $('share-link').value = url;
+    display('share-link', true);
+    $('share-link').select();
+    $('share-status').textContent = 'Bağlantıyı seçip arkadaşına gönderebilirsin.';
+  }
+}
+$('challenge').onclick = copyChallenge;
 $('share').onclick = async () => {
-  if (!s) return;
+  if (!lastResult) return;
+  if (!navigator.share) return copyChallenge();
+  const snapshot = lastResult;
   try {
-    const blob = await storyBlob();
-    if (!blob) return;
-    const file = new File([blob], 'istanbul-run-skor.png', { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'ISTANBUL RUN' });
-    } else {
-      const url = URL.createObjectURL(blob),
-        a = node('a');
-      a.href = url;
-      a.download = file.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    }
-  } catch (e) {
-    if (e.name !== 'AbortError') $('submit-status').textContent = 'Skor kartı paylaşılamadı.';
+    const data = prepareShare(snapshot.run, location.href, snapshot.png);
+    await navigator.share(data);
+    if (lastResult === snapshot) $('share-status').textContent = 'Paylaşım tamamlandı.';
+  } catch (err) {
+    if (lastResult === snapshot && err.name !== 'AbortError')
+      $('share-status').textContent = 'Paylaşım açılamadı. PNG indir veya bağlantıyı kopyala.';
   }
 };
-$('challenge').onclick = async () => {
-  if (!s) return;
-  const url = new URL(location.href);
-  url.search = '';
-  url.searchParams.set('challenge', s.score);
-  const text = 'ISTANBUL RUN • ' + number(s.score) + ' puanımı geç!';
-  try {
-    if (navigator.share) await navigator.share({ title: 'KESITCIMZ', text, url: url.href });
-    else {
-      await navigator.clipboard.writeText(text + ' ' + url.href);
-      $('submit-status').textContent = 'Meydan okuma bağlantısı kopyalandı.';
-    }
-  } catch (e) {
-    if (e.name !== 'AbortError') $('submit-status').textContent = 'Bağlantı paylaşılamadı.';
-  }
-};
+
 view = createView($('game'), p.settings.quality, $('portrait'));
 theme();
 menuData();
