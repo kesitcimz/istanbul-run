@@ -18,7 +18,7 @@ button{background:#e50914;border:none;font-weight:bold;cursor:pointer}
 .hidden{display:none!important}
 small{color:#bbb;margin-top:15px}
 #menu{background:linear-gradient(145deg,#071b35e8,#162d48c9,#630b17e8)}h1{color:#fff3c7;text-shadow:0 4px 0 #b84b21,0 8px 24px #000;font-weight:1000}button{background:linear-gradient(180deg,#ffb23d,#e65322);box-shadow:0 5px 0 #8b301b;color:#fff}#hud span{background:#122238c9;border:1px solid #ffffff44;border-radius:16px;padding:10px 15px}input,select{background:#172c45;border-color:#ffffff44}#menu{justify-content:flex-start;padding:12px 18px 22px;background:linear-gradient(180deg,#09233ce0,#102c43d9,#071626f5)}#menu h3{margin:5px;font-size:13px}#menu h1{font-size:clamp(28px,6vh,46px);line-height:.95;margin:8px}#menu p{margin:4px;font-size:13px}#menu input{padding:10px;margin:5px}.picker{display:flex;align-items:center;gap:12px;touch-action:pan-y}.picker button{width:44px;height:48px;padding:0;margin:0;font-size:24px}#portrait{width:145px;height:150px;border-radius:24px;overflow:hidden;background:radial-gradient(ellipse,#a4d9e7,#294c6c);border:2px solid #ffffff55}#portrait svg{width:100%;height:100%}#teamLabel,#dots{font-size:12px;color:#c3d9e8;margin:3px}#ranking{width:100%;max-width:340px;background:#071a2bba;border:1px solid #ffffff33;border-radius:14px;padding:8px 12px;text-align:left;font-size:13px}#ranking small{display:block;margin:3px 0;font-size:10px}.rankrow{display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #ffffff18}#start{margin:9px 0;padding:12px}#menu>small{margin:3px}</style>
-</head>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script></head>
 <body>
 <canvas id="game"></canvas>
 <div id="hud" class="hidden">
@@ -98,7 +98,7 @@ function drawPlayer(){const p=project(visualLane,0),x=p.x,y=p.y-jump*H*.15-Math.
 let audioCtx;try{speechSynthesis.getVoices();speechSynthesis.addEventListener("voiceschanged",()=>speechSynthesis.getVoices())}catch(e){}function tone(f,d=.15,delay=0,type="sine"){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+d)}catch(e){}}let activeAnnouncement=null;
 function unlockSpeech(){try{const s=window.speechSynthesis;s.getVoices();s.resume();const u=new SpeechSynthesisUtterance(" ");u.lang="tr-TR";u.volume=0;activeAnnouncement=u;s.speak(u)}catch(e){}}
 function warning(){tone(1250,.13,0,"triangle");tone(850,.23,.18,"triangle");try{const s=window.speechSynthesis;const u=new SpeechSynthesisUtterance("Yetersiz bakiye");u.lang="tr-TR";u.rate=.95;u.pitch=1.12;u.volume=1;const voices=s.getVoices().filter(v=>v.lang.toLowerCase().startsWith("tr"));const v=voices.find(v=>/yelda|filiz|emel|female|kadın|aylin|zeynep|seda/i.test(v.name))||voices[0];if(v)u.voice=v;activeAnnouncement=u;s.resume();s.speak(u)}catch(e){}}
-function start(){unlockSpeech();try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}tone(660,.12);
+function start(){if(world){world.ref.g.visible=false;world.camera.position.set(0,5,9);world.player.g.rotation.z=0;}unlockSpeech();try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}tone(660,.12);
  playerName=$("username").value.trim()||"Misafir";
  character=selected;distance=0;
  score=0;coins=0;speed=.32;lane=0;visualLane=0;
@@ -110,12 +110,12 @@ function start(){unlockSpeech();try{audioCtx=audioCtx||new (window.AudioContext|
  requestAnimationFrame(loop);
 }
 function end(){
- running=false;
+ running=false;redCard3D();tone(2400,.18);tone(3100,.23,.12);
  best=Math.max(best,Math.floor(score));saveRank();
  try{localStorage.setItem("istanbulBest",best)}catch(e){}
  $("result").textContent=playerName+" | Skor: "+Math.floor(score);
  $("record").textContent="Rekor: "+best+" • Altın: "+coins;
- warning();const notice=document.createElement("div");notice.textContent="⛔ YETERSİZ BAKİYE";notice.style.cssText="position:fixed;inset:0;display:grid;place-items:center;background:#390000bb;color:white;font:bold 30px Arial;text-align:center;z-index:99;pointer-events:none";document.body.appendChild(notice);setTimeout(()=>{notice.remove();$("over").classList.remove("hidden")},3000);
+ warning();const notice=document.createElement("div");notice.textContent="🟥 VAR / KIRMIZI KART";notice.style.cssText="position:fixed;inset:0;display:grid;place-items:start center;padding-top:55px;background:linear-gradient(180deg,#390000bb,transparent 35%,transparent 70%,#39000088);color:white;font:bold 30px Arial;text-align:center;z-index:99;pointer-events:none";document.body.appendChild(notice);setTimeout(()=>{notice.remove();$("over").classList.remove("hidden")},3000);
 }
 function loop(t){
  if(!running)return;
@@ -154,7 +154,7 @@ function loop(t){
  circle(p.x,p.y-30*p.s,Math.max(1,8*p.s),"#ffe978");
  }}
  objects=objects.filter(o=>o.z>-.1&&!o.hit);
- drawPlayer();
+ drawPlayer();render3D();
  $("score").textContent="SKOR: "+Math.floor(score);
  $("coins").textContent="🪙 "+coins;
  requestAnimationFrame(loop);
@@ -200,7 +200,19 @@ $("prev").onclick=()=>choose(-1);$("next").onclick=()=>choose(1);let px=0;$("por
 function ranks(){try{return JSON.parse(localStorage.getItem("istanbulRanksV3")||"[]")}catch(e){return []}}
 function showRanks(){const el=$("rankRows");el.replaceChildren();const rows=ranks();if(!rows.length){el.textContent="Henüz skor yok. İlk rekoru sen kır!";return}rows.slice(0,5).forEach((r,i)=>{let row=document.createElement("div");row.className="rankrow";let n=document.createElement("span"),v=document.createElement("b");n.textContent=(i+1)+". "+r.name;v.textContent=r.score;row.append(n,v);el.append(row)})}
 function saveRank(){let rows=ranks(),n=rows.find(x=>x.name===playerName);if(n)n.score=Math.max(n.score,Math.floor(score));else rows.push({name:playerName,score:Math.floor(score)});rows.sort((a,b)=>b.score-a.score);try{localStorage.setItem("istanbulRanksV3",JSON.stringify(rows.slice(0,30)))}catch(e){}showRanks()}
-choose(0);showRanks();background();
+ 
+let world=null;
+function init3D(){if(!window.THREE)return;try{
+const T=THREE, renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText="position:fixed;inset:0;pointer-events:none";document.body.insertBefore(renderer.domElement,canvas);canvas.style.position="relative";canvas.style.opacity="0";const scene=new T.Scene();scene.background=new T.Color(0x91c9ed);scene.fog=new T.Fog(0x91c9ed,35,130);const camera=new T.PerspectiveCamera(58,innerWidth/innerHeight,.1,200);camera.position.set(0,5,9);camera.lookAt(0,1,-12);scene.add(new T.HemisphereLight(0xfff2dc,0x526d83,2.4));const sun=new T.DirectionalLight(0xffe0b1,2.5);sun.position.set(-8,15,5);scene.add(sun);
+const mat=(color)=>new T.MeshStandardMaterial({color,roughness:.75});const box=(w,h,d,color,x,y,z,parent=scene)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);parent.add(m);return m};const ball=(radius,color,x,y,z,parent)=>{const m=new T.Mesh(new T.SphereGeometry(radius,16,12),mat(color));m.position.set(x,y,z);parent.add(m);return m};
+box(12,.2,240,0x66716c,0,-.15,-100);box(65,.2,240,0x208ca9,39,-.3,-100);box(40,.2,240,0xc8b49b,-26,-.2,-100);
+const tiles=[];for(let i=0;i<36;i++){const g=new T.Group();scene.add(g);g.position.z=-i*4;for(let x of [-1.5,1.5])box(.07,.015,2,0xf5f0dc,x,0,0,g);box(.15,.9,.15,0xe1e1d5,6,.45,0,g);box(.12,.12,4,0xe1e1d5,6,.9,0,g);if(i%2===0){box(4,4+i%3,3.8,[0xc89a77,0xe5c6a0,0xa9b4b4][i%3],-9,2+i%3/2,0,g);for(let j=0;j<3;j++)box(.65,.8,.08,0x32576c,-7.9+j*.9,2,1.94,g);box(4.3,.2,4,0x8b4938,-9,4+i%3,0,g)}tiles.push(g)}
+for(let x of [13,30]){box(.8,15,.8,0xd9d8d0,x,7,-75);box(.8,15,.8,0xd9d8d0,x+4,7,-75);box(4,.5,.6,0xd9d8d0,x+2,12,-75)}box(50,.4,4,0xb8bfc1,24,6,-75);
+function human(ref=false){let g=new T.Group();scene.add(g);let shirt=box(.85,1,.48,ref?0x20252b:0xffd323,0,1.45,0,g);ball(.34,0xc58e67,0,2.25,0,g);ball(.35,0x30251e,0,2.39,0,g);let legs=[],arms=[];for(let d of [-1,1]){let l=new T.Group();l.position.set(d*.23,1,0);g.add(l);box(.3,.65,.32,0x202b4d,0,-.3,0,l);box(.24,.25,.45,0xf6f6f6,0,-.76,.06,l);legs.push(l);let a=new T.Group();a.position.set(d*.55,1.8,0);g.add(a);box(.23,.7,.24,0xc58e67,0,-.3,0,a);arms.push(a)}return {g,shirt,legs,arms}}
+const player=human(),ref=human(true);ref.g.visible=false;const card=box(.32,.46,.045,0xff152c,0,0,0,ref.arms[1]);card.position.y=-.65;const meshes=new Map();let phase=0;world={renderer,scene,camera,player,ref,tiles,meshes,box,ball,T,phase};addEventListener("resize",()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});}catch(e){canvas.style.opacity="1";world=null}}
+function render3D(){if(!world)return;const {T,scene,camera,renderer,player,ref,tiles,meshes,box,ball}=world;const t=score*.13;player.g.position.set(visualLane*3,jump*1.7,0);player.shirt.material.color.set([0xffd323,0xffd323,0xe82b30,0xe82b30,0xeeeeee,0xeeeeee][character]);player.legs.forEach((l,i)=>l.rotation.x=Math.sin(t+i*Math.PI)*.9);player.arms.forEach((l,i)=>l.rotation.x=-Math.sin(t+i*Math.PI)*.7);player.g.rotation.z=(visualLane-lane)*.15;tiles.forEach((g,i)=>g.position.z=-((i*4-distance*144+144)%144));const alive=new Set(objects);for(const [o,m] of meshes)if(!alive.has(o)||o.hit){scene.remove(m);meshes.delete(o)}for(const o of objects){if(o.hit||o.z>1)continue;let m=meshes.get(o);if(!m){m=new T.Group();scene.add(m);if(o.kind==="coin"){ball(.25,0xffd52a,0,.6,0,m)}else{box(1.6,.9,.55,0xd83435,0,.45,0,m);box(1.7,.12,.6,0xffffff,0,.65,0,m)}meshes.set(o,m)}m.position.set(o.l*3,0,-o.z*65);if(o.kind==="coin")m.rotation.y=t}const night=Math.min(1,score/2500);scene.background.setRGB(.57-night*.48,.79-night*.64,.93-night*.65);scene.fog.color.copy(scene.background);camera.position.x=visualLane*.45;camera.lookAt(visualLane*.35,1,-12);renderer.render(scene,camera)}
+function redCard3D(){if(!world)return;const {ref,player,camera,renderer,scene}=world;ref.g.visible=true;ref.g.position.set(player.g.position.x+1.1,0,1);ref.arms[1].rotation.z=-2.7;player.g.rotation.z=.45;let start=performance.now();function shot(now){let p=Math.min(1,(now-start)/1600);camera.position.set(player.g.position.x+4*Math.sin(p*1.5),3,6-3*p);camera.lookAt(player.g.position.x+.5,1.5,0);renderer.render(scene,camera);if(p<1&&!running)requestAnimationFrame(shot)}requestAnimationFrame(shot)}
+choose(0);showRanks();background();init3D();render3D();
 </script>
 </body>
 </html>
