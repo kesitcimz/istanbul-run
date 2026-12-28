@@ -12,29 +12,28 @@ import {
   objective,
   pursuit,
   CUP_DISTANCE
-} from './core.mjs?v=62';
+} from './core.mjs?v=63';
 import {
   loadProfile,
   persist,
   complete,
   weekly,
-  today,
-  claim,
   equip,
-  MISSION_DATA,
   OUTFITS,
   teamName
-} from './profile.mjs?v=62';
-import { createView } from './render.mjs?v=62';
-import { MatchAudio } from './audio.mjs?v=62';
+} from './profile.mjs?v=63';
+import { missionUI } from './mission-ui.mjs?v=63';
+import { createView } from './render.mjs?v=63';
+import { MatchAudio } from './audio.mjs?v=63';
 import * as cloud from './cloud.mjs?v=60';
 
-import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=62';
+import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=63';
 
 const $ = (id) => document.getElementById(id);
 const p = loadProfile(),
   audio = new MatchAudio(p.settings);
 p.settings.cloud ??= true;
+const missions = missionUI(p, audio, menuData);
 let selected = p.selected,
   s = null,
   state = 'menu',
@@ -144,28 +143,7 @@ function menuData() {
   $('cup-total').textContent = 'Kazandığın kupa sayısı · ' + number(p.cups);
   $('best').textContent = number(p.best);
   $('wallet').textContent = number(p.wallet);
-  const d = today(p);
-  $('mission-list').replaceChildren();
-  display(
-    'reward-dot',
-    MISSION_DATA.some((m) => d[m.key] >= m.target && !d.claimed.includes(m.key))
-  );
-  for (const m of MISSION_DATA) {
-    const row = node('div', undefined, 'item-row'),
-      info = node('div'),
-      button = node('button', d.claimed.includes(m.key) ? 'Alındı' : '+' + m.reward + ' ⚽');
-    info.append(node('strong', m.label), node('small', Math.min(m.target, d[m.key]) + ' / ' + m.target));
-    button.disabled = d[m.key] < m.target || d.claimed.includes(m.key);
-    button.onclick = () => {
-      if (claim(p, m.key)) {
-        audio.unlock(false);
-        audio.event({ type: 'reward' });
-      }
-      menuData();
-    };
-    row.append(info, button);
-    $('mission-list').append(row);
-  }
+  missions.render();
   $('shop-wallet').textContent = 'Bakiye: ' + number(p.wallet) + ' futbol topu';
   $('shop-list').replaceChildren();
   for (const o of OUTFITS) {
@@ -174,14 +152,15 @@ function menuData() {
       unlocked = p.unlocked.includes(o.id),
       button = node(
         'button',
-        p.outfit === o.id ? 'Seçili' : unlocked ? 'Giy' : o.cup ? 'Kupa kazan' : o.cost + ' ⚽'
+        p.outfit === o.id ? 'Seçili' : unlocked ? 'Giy' : o.cup ? 'Kupa kazan' : o.weekly ? 'Görevlere git' : o.cost + ' ⚽'
       );
     info.append(
       node('strong', o.name),
-      node('small', unlocked ? 'Açık' : o.cup ? 'İstanbul Kupası ödülü' : 'Toplarla aç')
+      node('small', unlocked ? 'Açık' : o.cup ? 'İstanbul Kupası ödülü' : o.weekly ? 'Haftanın 3 görevini tamamla' : 'Toplarla aç')
     );
-    button.disabled = p.outfit === o.id || (!unlocked && (o.cup || p.wallet < o.cost));
+    button.disabled = p.outfit === o.id || (!unlocked && !o.weekly && (o.cup || p.wallet < o.cost));
     button.onclick = () => {
+      if (o.weekly && !unlocked) return openPanel('missions', 'weekly');
       if (equip(p, o.id) && !unlocked) {
         audio.unlock(false);
         audio.event({ type: 'reward' });
@@ -251,17 +230,18 @@ async function scores(probe = false) {
     if (!probe) label.textContent = 'Sunucuya ulaşılamadı. Tekrar dene veya Cihaz sekmesini aç.';
   }
 }
-function openPanel(tab) {
+function openPanel(tab, scope) {
   if (starting) return;
   for (const panel of document.querySelectorAll('.panel')) panel.hidden = panel.id !== tab;
-  $('drawer').showModal();
+  if (tab === 'missions') missions.open(scope);
+  if (!$('drawer').open) $('drawer').showModal();
   $('drawer').scrollTop = 0;
   if (tab === 'league') {
     if (!p.settings.cloud) period = 'local';
     scores();
   }
 }
-for (const btn of document.querySelectorAll('[data-tab]')) btn.onclick = () => openPanel(btn.dataset.tab);
+for (const btn of document.querySelectorAll('[data-tab]')) btn.onclick = () => openPanel(btn.dataset.tab, btn.dataset.scope);
 $('close').onclick = () => $('drawer').close();
 $('drawer').addEventListener('click', (e) => {
   if (e.target === $('drawer')) $('drawer').close();
@@ -397,6 +377,7 @@ async function start() {
   queue = [];
   acc = 0;
   state = 'run';
+  missions.begin();
   starting = false;
   last = performance.now();
   display('menu', false);
@@ -417,6 +398,7 @@ function input(a) {
   if (queue.length < 2) queue.push(a);
 }
 function updateHUD() {
+  missions.track(s, PLAYERS[selected].team);
   $('score').textContent = number(s.score);
   $('distance').textContent = number(s.dist) + ' m';
   $('coins').textContent = number(s.coins);
@@ -493,6 +475,7 @@ function finish(now) {
   prepareResult();
   audio.stop();
   const localSaved = complete(p, s, p.name || 'Misafir', PLAYERS[selected].team);
+  missions.finish(s);
   display('hud', false);
   $('cup-result').textContent = s.cups
     ? s.cups + ' kupa · +' + s.cups * 60 + ' top · Şampiyon forması açık'
@@ -623,6 +606,7 @@ const keymap = {
   Enter: 'action'
 };
 addEventListener('keydown', (e) => {
+  if ($('drawer').open) return;
   if (state === 'over' && e.key === 'Escape' && $('over').classList.contains('expanded')) {
     expandCard(false);
     $('preview').focus();
@@ -661,8 +645,13 @@ addEventListener('resize', () => {
   view?.resize();
   if (state === 'over' || state === 'paused') view.draw(s, selected, p.outfit);
 });
+function refreshMissionDate() {
+  if (!document.hidden && (state === 'menu' || state === 'over')) missions.refreshDate();
+}
+setInterval(refreshMissionDate, 15000);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
+  else refreshMissionDate();
 });
 let lastResult = null;
 function expandCard(expanded) {

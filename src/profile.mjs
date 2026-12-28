@@ -1,4 +1,6 @@
-import { TEAMS, CUP_REWARD } from './core.mjs?v=62';
+import { recordMissions, weekKey } from './missions.mjs?v=63';
+export { dayKey, weekKey } from './missions.mjs?v=63';
+import { TEAMS, CUP_REWARD, GOLD_REWARD } from './core.mjs?v=63';
 const KEY = 'istanbulRunV5';
 const read = (key, fallback) => {
   try {
@@ -7,29 +9,13 @@ const read = (key, fallback) => {
     return fallback;
   }
 };
-export const dayKey = (d = new Date()) =>
-  new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Europe/Istanbul',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(d);
-export function weekKey(d = new Date()) {
-  const date = new Date(dayKey(d) + 'T00:00:00Z');
-  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
-  return date.toISOString().slice(0, 10);
-}
-export const MISSION_DATA = [
-  { key: 'runs', label: '3 maç tamamla', target: 3, reward: 20 },
-  { key: 'coins', label: '30 futbol topu topla', target: 30, reward: 50 },
-  { key: 'goals', label: '2 gol at', target: 2, reward: 70 }
-];
 export const OUTFITS = [
   { id: 'classic', name: 'Klasik forma', cost: 0 },
   { id: 'away', name: 'Deplasman forması', cost: 80 },
   { id: 'gold', name: 'Altın krampon', cost: 140 },
   { id: 'night', name: 'Gece serisi', cost: 220 },
-  { id: 'cup', name: 'Şampiyon forması', cup: true }
+  { id: 'cup', name: 'Şampiyon forması', cup: true },
+  { id: 'bosporus', name: 'Boğaz Işığı', weekly: true }
 ];
 const oldRanks = () => {
   const r = read('istanbulRanksV3', []);
@@ -76,11 +62,6 @@ export function persist(p) {
     return false;
   }
 }
-export function today(p) {
-  const day = dayKey();
-  if (p.daily.day !== day) p.daily = { day, runs: 0, coins: 0, goals: 0, claimed: [] };
-  return p.daily;
-}
 export function weekly(p) {
   const key = weekKey();
   if (!p.weeks[key]) p.weeks[key] = [0, 0, 0];
@@ -88,7 +69,7 @@ export function weekly(p) {
   return p.weeks[key];
 }
 export function complete(p, s, name, team) {
-  p.wallet += s.coins + (s.cups || 0) * CUP_REWARD;
+  p.wallet += s.coins + (s.cups || 0) * CUP_REWARD + (s.goldBalls || 0) * GOLD_REWARD;
   if (s.cups) {
     p.cups += s.cups;
     if (!p.unlocked.includes('cup')) p.unlocked.push('cup');
@@ -101,26 +82,14 @@ export function complete(p, s, name, team) {
   p.ranks.sort((a, b) => b.score - a.score);
   p.ranks = p.ranks.slice(0, 30);
   weekly(p)[team] += s.score;
-  const d = today(p);
-  d.runs++;
-  d.coins += s.coins;
-  d.goals += s.goals;
+  recordMissions(p, s, team);
   return persist(p);
-}
-export function claim(p, id) {
-  const m = MISSION_DATA.find((m) => m.key === id),
-    d = today(p);
-  if (!m || d[id] < m.target || d.claimed.includes(id)) return false;
-  d.claimed.push(id);
-  p.wallet += m.reward;
-  persist(p);
-  return true;
 }
 export function equip(p, id) {
   const o = OUTFITS.find((o) => o.id === id);
   if (!o) return false;
   if (!p.unlocked.includes(id)) {
-    if (o.cup || p.wallet < o.cost) return false;
+    if (o.cup || o.weekly || p.wallet < o.cost) return false;
     p.wallet -= o.cost;
     p.unlocked.push(id);
   }

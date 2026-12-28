@@ -1,11 +1,12 @@
-import { PLAYERS, TEAMS } from './core.mjs?v=62';
-import { chibiHeads } from './chibi.mjs?v=62';
+import { PLAYERS, TEAMS } from './core.mjs?v=63';
+import { chibiHeads } from './chibi.mjs?v=63';
 
 export function buildModels(T, soft) {
   const heads = chibiHeads(T, soft);
 
   function kit(player, outfit) {
     const t = TEAMS[player.team];
+    if (outfit === 'bosporus') return { a: '#073c54', b: '#36efcb', boots: '#41ffce' };
     return {
       a:
         outfit === 'away'
@@ -152,7 +153,8 @@ export function buildModels(T, soft) {
     const map = texture(
       (c, w, h) => {
         const home = outfit === 'classic' || outfit === 'gold';
-        const dark =
+        const sea = outfit === 'bosporus';
+        const dark = sea ||
           outfit === 'cup' || ref || outfit === 'night' || (player.team === 2 && outfit === 'away');
         c.fillStyle = ref ? '#111821' : kitColors.a;
         c.fillRect(0, 0, w, h);
@@ -161,8 +163,34 @@ export function buildModels(T, soft) {
           if (player.team === 1) c.fillRect(w / 2, 0, w / 2, h);
           else for (let x = 0; x < w; x += w / 8) c.fillRect(x, 0, w / 16, h);
         }
+        if (sea) {
+          // V-shaped ripples and the bridge along the bottom of the shirt.
+          for (let y = -90; y < h; y += 32) {
+            c.strokeStyle = '#20afd766';
+            c.lineWidth = 10;
+            c.beginPath();
+            c.moveTo(0, y + 70);
+            c.lineTo(w / 2, y - 60);
+            c.lineTo(w, y + 70);
+            c.stroke();
+          }
+          c.strokeStyle = kitColors.b;
+          c.lineWidth = 7;
+          for (const edge of [0, w]) {
+            c.beginPath();
+            c.moveTo(edge - 102, 380);
+            c.quadraticCurveTo(edge, 474, edge + 102, 380);
+            c.stroke();
+            for (let x = -100; x <= 100; x += 20) {
+              const top = 427 - 47 * (x / 100) ** 2;
+              c.fillStyle = kitColors.b;
+              c.fillRect(edge + x, top, Math.abs(x) === 100 ? 10 : 3, 31 + 427 - top);
+            }
+          }
+          c.fillRect(0, 456, w, 10);
+        }
         if (!ref && !home) {
-          c.fillStyle = outfit === 'cup' ? '#eabb56' : TEAMS[player.team].primary;
+          c.fillStyle = sea ? kitColors.b : outfit === 'cup' ? '#eabb56' : TEAMS[player.team].primary;
           c.fillRect(0, 45, w, 11);
           c.fillRect(0, h - 25, w, 12);
         }
@@ -170,9 +198,9 @@ export function buildModels(T, soft) {
         if (!ref) {
           const label = player.shirt || player.name.toUpperCase();
           c.textAlign = 'center';
-          c.fillStyle = dark ? '#101927' : player.team === 0 && home ? kitColors.b : kitColors.a;
+          c.fillStyle = sea ? '#06354b' : dark ? '#101927' : player.team === 0 && home ? kitColors.b : kitColors.a;
           c.fillRect(157, 0, 198, 462);
-          c.fillStyle = player.team === 0 && home ? '#fff' : ink;
+          c.fillStyle = sea ? kitColors.b : player.team === 0 && home ? '#fff' : ink;
           c.font = '900 36px Arial';
           c.fillText('KESITCIMZ', 256, 118, 168);
           c.font = '900 284px Arial';
@@ -200,7 +228,7 @@ export function buildModels(T, soft) {
           c.lineTo(55, 165);
           c.lineTo(35, 151);
           c.fill();
-          c.fillStyle = outfit === 'cup' ? '#eabb56' : kitColors.a;
+          c.fillStyle = sea ? kitColors.b : outfit === 'cup' ? '#eabb56' : kitColors.a;
           c.fillRect(38, 116, 34, 30);
           c.fillStyle = '#101935';
           c.font = '900 23px Arial';
@@ -261,10 +289,13 @@ export function buildModels(T, soft) {
   const ballGeo = new T.SphereGeometry(0.342, soft ? 16 : 26, soft ? 10 : 22);
   const patches = new T.IcosahedronGeometry(1, 0).attributes.position;
   const pentagon = new T.CircleGeometry(0.12, 5);
-  const football = (parent) => {
+  const goldLeather = new T.MeshStandardMaterial({
+    color: 0xffbd14, emissive: 0x804200, roughness: 0.28, metalness: 0.25
+  });
+  const football = (parent, golden = false) => {
     const g = new T.Group();
     parent.add(g);
-    const base = new T.Mesh(ballGeo, material(0xf6f6ee));
+    const base = new T.Mesh(ballGeo, golden ? goldLeather : material(0xf6f6ee));
     g.add(base);
     base.castShadow = true;
     const unique = new Set(),
@@ -274,7 +305,7 @@ export function buildModels(T, soft) {
       const key = v.toArray().join(',');
       if (unique.has(key)) continue;
       unique.add(key);
-      const face = new T.Mesh(pentagon, material(0x111729));
+      const face = new T.Mesh(pentagon, material(golden ? 0x773b0e : 0x111729));
       g.add(face);
       face.quaternion.setFromUnitVectors(z, v.normalize());
       face.position.copy(v.multiplyScalar(0.336));

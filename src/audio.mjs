@@ -194,7 +194,8 @@ export class MatchAudio {
     switch (e.type) {
       case 'ball':
         this.cue('ball', (e.magnetic ? 1.19 : 0.94) + (e.combo % 5) * 0.045);
-        if (e.magnetic) this.cue('shield', 1.7, 0.2);
+        if (e.golden) this.cue('reward', 1.4, 0.68);
+        else if (e.magnetic) this.cue('shield', 1.7, 0.2);
         break;
       case 'jump':
         this.tone(420, 0.1);
