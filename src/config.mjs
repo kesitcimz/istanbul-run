@@ -1,3 +1,5 @@
-// GitHub Pages is static. Set API_BASE to a deployed HTTPS server URL to enable
-// real online league play there. When serving via server/league.mjs, use './api'.
-export const API_BASE = '';
+// Only the public API origin belongs here. No administrator or database credentials.
+export const API_BASE =
+  location.hostname === 'kesitcimz.github.io'
+    ? 'https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site/api'
+    : './api';

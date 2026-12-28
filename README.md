@@ -1,36 +1,41 @@
-# ISTANBUL RUN — KESITCIMZ | V5.0 Derbi Devrimi
+# ISTANBUL RUN — KESITCIMZ | V5.1
 
-Tarayıcıda mobil ve klavye kontrollü özgün futbol koşu oyunu. V4.2'nin altı futbolcusu, takım temaları, hakem animasyonu ve yerel skorları korunarak yeni oyun motoru ve arayüz eklendi.
+[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=5.1) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
 
-## Oyun
-- Şerit değiştir: sağ/sol kaydırma, ekran tuşları veya ← / → (A/D).
-- Zıpla: yukarı kaydırma, ↑ / W / Space.
-- Çalım: rakibe yaklaşınca dokun, ÇALIM düğmesine veya E'ye bas.
-- 90+4: gelen şut barı yeşil bölgedeyken aynı düğmeyle şut çek.
-- İlk isabet sarı kart, ikinci isabet kırmızı kart. VAR, mıknatıs ve turbo güçleri toplanabilir.
-- Boğaz, köprü ve gece arenası rotaları; artan hız, kombo, görev, forma ve kramponlar; golde şut uçuş animasyonu.
-- Güne göre görevler, haftalık yerel sıralama, Instagram için 1080×1920 PNG skor kartı, bağlantıyla skor düellosu.
-- Erişilebilir ekran kontrolleri, duraklatma, grafik kalitesi, ses ayarları. Tarayıcı Türkçe ses sunuyorsa spiker anonsu yapar; erkek ses önceliklidir.
+Boğaz'dan gece arenasına uzanan üç şeritli futbol koşusu. Altı futbolcu arasında geçiş yapmak için portrelere dokun, okları kullan veya oyuncuyu yana kaydır. Seçtiğin takım menünün, formanın ve sahanın renklerini belirler. Menüdeki portreler temsili görsellerdir. Maçta hareketli 3B modeller kullanılır. WebGL yoksa oyun Canvas 2D ile devam eder.
 
-## Çalıştırma
-Node.js 22.13+ ile bağımlılık yüklemeden:
+## Nasıl oynanır?
+
+- Şerit değiştirmek için sağa veya sola kaydır ya da yön tuşlarını veya A/D tuşlarını kullan.
+- Zıplamak için yukarı kaydır veya ↑, W ya da boşluk tuşuna bas.
+- Rakibe yaklaşınca dokun, ÇALIM düğmesini kullan veya E'ye bas. 90+4'te şut ibresi yeşile gelince aynı tuşla vur.
+- İlk isabette sarı, ikincide kırmızı kart görürsün. VAR bir isabeti engeller. Mıknatıs ve turbo da toplayabilirsin.
+- Görevlerle futbol topu kazan, gardıropta yeni formalar ve kramponlar aç. Maç sonunda 1080×1920 PNG hikâye kartını paylaşabilir veya bağlantıyla arkadaşına meydan okuyabilirsin.
+
+## Skorlar
+
+Çevrimiçi skor kaydı varsayılan olarak açıktır. Takma adın, takımın ve skorun herkese açıktır. Kişisel bilgilerini yazma. Ayarlar'dan çevrimiçi kaydı kapatabilirsin.
+
+- **Tüm zamanlar** her oyuncunun her takımdaki en iyi skorunu saklar. İlk 50 sonuç listelenir. Takım puanına o takımdaki her oyuncunun en iyi koşusu eklenir.
+- **Haftalık** tablo pazartesi 00.00'da İstanbul saatine göre yenilenir. Koşunun başladığı hafta esas alınır. Kalıcı rekor ve geçmiş korunur.
+- **Skorlarım** çevrimiçi rekorunu ve son 10 koşunu gösterir. Ayarlar → Skorlarımı başka cihaza taşı bölümünde özel oyuncu kodunu kopyalayabilirsin. Bu kod hesap anahtarıdır. Gizli tut ve tarayıcı verilerini temizlemeden önce güvenli bir yerde sakla. Takma ad tek başına kayıtlarını geri getirmez.
+- **Cihaz** eski skorları ve yerel koşuları gösterir. Sunucuya bağlanmadan başlayan koşular cihazda kalır. Çevrimiçi başlayan bir koşunun sonucu bağlantı kesilirse tarayıcıda bekler. Oyun açıkken veya yeniden açıldığında, koşu başlangıcından itibaren 24 saat içinde tekrar gönderilebilir. Günlük görevler, gardırop ve top bakiyesi cihazda tutulur.
+
+## Geliştirme
+
+Node.js 22.13 veya daha yeni bir sürümle ek bağımlılık kurmadan çalıştırabilirsin.
+
 ```sh
 npm test
 npm start
 ```
-http://127.0.0.1:8080 adresinde hem oyun hem lig çalışır. Alternatif olarak statik sunucuda (ve GitHub Pages'te) oyunu yerel modda oynayın. Three.js CDN'e erişilemez veya WebGL desteklenmezse futbol temalı 2D çizim kullanılır. 3D oyuncular temsili, prosedürel modellerdir; lisanslı futbolcu yüzleri, logolar veya kaydedilmiş gerçek tribünler dahil değildir.
 
-## Çevrimiçi lig
-Node sunucusu aynı origin üzerinden çalışabilir. GitHub Pages sadece statik içerik sunar; online lig için ayrı HTTPS sunucusu gerekir:
-1. `server/league.mjs` dosyasını Node 22.13+ ortamında çalıştırın. `HOST=0.0.0.0`, `PORT`, `LEAGUE_DB` (kalıcı disk yolu) ve gerekiyorsa `ALLOWED_ORIGIN=https://kesitcimz.github.io` ayarlanabilir.
-2. HTTPS reverse proxy veya barındırma hizmeti kullanın. API'yi Pages ile bağlamak için `src/config.mjs` içindeki `API_BASE` değerini gerçek HTTPS adresi + `/api` yapın.
-3. `ALLOWED_ORIGIN` tam origin olmalı; URL yolunu eklemeyin. Sağlık ve sıralama kontrolü: GET /api/leaderboard.
+[Yerel oyun](http://127.0.0.1:8080) ve API aynı sunucuda çalışır. HOST, PORT, LEAGUE_DB ve ALLOWED_ORIGIN isteğe bağlıdır. Varsayılan SQLite dosyası league.sqlite olarak proje kökünde tutulur. Veritabanını ve yedeklerini depoya ekleme.
 
-Lig, sunucunun oluşturduğu rastgele tohum ve tek kullanımlık koşu kimliğiyle başlayıp, istemci girdilerini aynı deterministik motorla tekrar oynatarak skoru hesaplar. Sahte skor değerlerini kabul etmez; bitiş tick'i, girdiler, süre ve oturum doğrulanır. Haftalık takım toplamı her takımdaki her takma adın en iyi skorlarının toplamıdır. Hafta İstanbul saatinde pazartesi başlar. Yerel skorlar ise cihazdaki maç toplamlarıdır. Online takma ad doğrulanmış kimlik değildir; gerçek hesap, bot/otomasyon engelleme, DDoS koruması veya profesyonel anti-cheat bu sürüme dahil değildir. Takma ad ve skor online tabloda herkese görünür; kişisel bilgi girmeyin. SQLite kalıcı diskte tutulmalı. Oturumlar tek süreç belleğindedir; çoklu örnek için paylaşımlı oturum deposu gerekir.
+GitHub Pages oyun dosyalarını sunar. src/config.mjs yalnızca yayın adresinde ayrı HTTPS skor servisini seçer. Yerel sunucu ve yayındaki D1 servisi aynı server/score-api.mjs kodunu ve ortak koşu motorunu kullanır. server/records.sql tablo tanımlarını içerir. Koşu motoru veya API değişirse sunucu sürümünü de güncelle.
 
-## Yayın durumu
-Mevcut GitHub Pages dağıtımı main dalına bağlıdır. PR birleştirilmeden canlı oyun değişmez; online lig ayrıca kurulum ister.
+Sunucu koşuya özel bir kimlik ve başlangıç değeri üretir. Bitişte hareketleri yeniden oynatır, süreyi kontrol eder ve puanı kendi hesaplar. Tekrarlanan kayıt isteği aynı koşuya fazladan puan kazandırmaz. Sistem oyuncu kodunun özetini saklar. Takma adlar doğrulanmış kimlik değildir ve doğrulama tüm botları engellemez.
 
-## Testler
+Testler koşu tekrarını, güvenli şeritleri, kartları, çalımı, şutu, İstanbul hafta sınırını, kayıt doğrulamasını, yinelenen gönderimleri, profil ayrımını ve sunucu yeniden başlatıldıktan sonra skorların kalıcılığını kapsar.
 
-`npm test` deterministik motoru, engel güvenliğini, kartları, çalım ve gol zamanlamasını, İstanbul hafta başlangıcını, gerçek skor doğrulamasını, tekrar gönderim engelini ve korumalı sunucu dosyalarını sınar. Mobil boyutta tarayıcı hızlı kontrolü: 390×844 Three.js görünümü, karakter seçimi ve başlatma; 2D yedek modda dokunmatik giriş, duraklatma, bitiş, skor kaydı ve 9:16 PNG indirme. Fiziksel iOS/Android cihazda performans ve Türkçe ses seçimi ayrıca denenmelidir.
+Three.js, Barlow Condensed ve Lucide dosyaları lisanslarıyla birlikte assets dizininde bulunur.

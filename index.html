@@ -1,60 +1,225 @@
 <!doctype html>
 <html lang="tr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111b20">
-<title>ISTANBUL RUN | KESITCIMZ • V5.0</title>
-<link rel="stylesheet" href="src/style.css">
-<script defer src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
-<script type="module" src="src/main.mjs"></script>
-</head>
-<body>
-<canvas id="game" aria-label="İstanbul futbol koşu sahası"></canvas>
-<main id="menu" class="menu">
-  <header class="brand"><span>KESITCIMZ</span><span class="version">V5.0</span></header>
-  <section class="hero">
-    <div class="hero-info">
-      <div class="eyebrow">DERBİ DEVRİMİ</div>
-      <h1>ISTANBUL<br><em>RUN.</em></h1>
-      <p>Boğaz'dan stadyuma. Takımın için koş.</p>
-      <label for="username">Oyuncu adı</label><input id="username" maxlength="20" autocomplete="nickname" placeholder="Misafir">
-      <div class="menu-actions"><button id="start" class="primary">⚽ KOŞUYA BAŞLA</button><button id="online" class="secondary">🏆 ÇEVRİMİÇİ LİG</button></div>
-      <p id="network" class="hint" role="status">Yerel koşu • Çevrimdışı oynanabilir</p>
-    </div>
-    <div class="showcase">
-      <div class="player-stage"><canvas id="portrait" aria-label="Seçilen futbolcunun temsili 3D vitrini"></canvas><div id="player-number" class="player-number">20</div><div class="stage-tag">FUTBOLCU SEÇ</div></div>
-      <div class="picker"><button id="prev" aria-label="Önceki futbolcu">‹</button><div><strong id="player-name"></strong><div id="team-name"></div><div id="dots"></div></div><button id="next" aria-label="Sonraki futbolcu">›</button></div>
-    </div>
-  </section>
-  <nav class="tabbar" aria-label="Oyun menüsü"><button data-tab="league" class="active">🏆 Sıralama</button><button data-tab="missions">🎯 Görevler</button><button data-tab="shop">👕 Gardırop</button><button data-tab="settings">⚙ Ayarlar</button></nav>
-  <section class="panel" id="league">
-    <div class="panel-head"><h2>Derbi tablosu</h2><span id="wallet"></span></div>
-    <p class="hint" id="league-label">Bu cihazdaki haftalık takım puanları</p>
-    <div id="teams"></div>
-    <h3>Kişisel rekorlar · Bu cihaz</h3><div id="ranks"></div>
-    <div id="global" hidden><h3>Çevrimiçi haftalık lig</h3><div id="global-ranks"></div></div>
-  </section>
-  <section class="panel" id="missions" hidden><h2>Günlük görevler</h2><p class="hint">Görevleri tamamla, toplarla ödül kazan.</p><div id="mission-list"></div></section>
-  <section class="panel" id="shop" hidden><h2>Gardırop</h2><p id="shop-wallet" class="hint"></p><div id="shop-list"></div></section>
-  <section class="panel" id="settings" hidden><h2>Ayarlar</h2>
-    <label for="quality">Grafik kalitesi</label><select id="quality"><option value="low">Düşük</option><option value="medium">Orta</option><option value="high">Yüksek</option></select>
-    <label class="switch"><input id="sound" type="checkbox" checked> Tribün ve efektler</label><label class="switch"><input id="commentary" type="checkbox" checked> Türkçe spiker</label>
-    <label for="map">Başlangıç rotası</label><select id="map"><option value="0">Boğaz</option><option value="1">Köprü</option><option value="2">Gece arenası</option></select>
-    <p class="hint" id="renderer-info"></p>
-  </section>
-  <footer>Kaydır: şerit değiştir / zıpla • Dokun: çalım veya şut • Klavye: ← → ↑, E</footer>
-</main>
-<section id="hud" hidden aria-label="Oyun bilgileri">
-  <div class="hud-top"><div class="hud-block"><small>SKOR</small><b id="score">0</b></div><div class="hud-block"><small>MESAFE</small><b id="distance">0 m</b></div><div class="hud-block"><small>⚽ TOP</small><b id="coins">0</b></div><button id="pause" aria-label="Duraklat">II</button></div>
-  <div class="hud-bottom"><span id="cards">🟩 Kart yok</span><span id="combo">x1</span><span id="power"></span></div>
-  <div id="location" class="location"></div><div id="toast" role="status"></div>
-  <div id="shot" hidden><b>90+4 • GOL ŞANSI</b><div class="shot-track"><div class="shot-zone"></div><div id="shot-needle"></div></div><span>Yeşil alanda ŞUT!</span></div>
-  <div class="controls"><button id="left" aria-label="Sol">←</button><button id="jump" aria-label="Zıpla">↑</button><button id="right" aria-label="Sağ">→</button><button id="action">ÇALIM</button></div>
-</section>
-<section class="overlay" id="paused" hidden><div class="dialog"><h2>Oyun duraklatıldı</h2><button id="resume" class="primary">DEVAM ET</button><button id="quit" class="secondary">ANA MENÜ</button></div></section>
-<section id="red" class="red-card" hidden><span id="red-icon">🟥</span><h2 id="red-title">VAR / KIRMIZI KART</h2><p id="red-text">Hakem kırmızı kart gösterdi!</p></section>
-<section class="overlay" id="over" hidden><div class="dialog"><div class="eyebrow" id="over-label">MAÇ SONU</div><h2 id="result">0</h2><p id="record"></p><p id="breakdown"></p><p id="submit-status" role="status"></p><button id="retry" class="primary">TEKRAR OYNA</button><button id="share" class="secondary">SKOR KARTI PAYLAŞ · 9:16</button><button id="challenge" class="secondary">ARKADAŞINA MEYDAN OKU</button><button id="back" class="secondary">ANA MENÜ</button></div></section>
-<noscript>Oyunu oynamak için JavaScript etkin olmalı.</noscript>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#060c1b" />
+    <title>ISTANBUL RUN | KESITCIMZ • V5.1</title>
+    <link rel="preload" href="./assets/kadro.webp" as="image" />
+    <link rel="preload" href="./assets/bogaz.webp" as="image" />
+    <link rel="stylesheet" href="./src/style.css?v=51" />
+    <script defer src="./assets/three.js"></script>
+    <script type="module" src="./src/main.mjs?v=51"></script>
+  </head>
+  <body>
+    <canvas id="game" aria-label="İstanbul futbol koşu sahası"></canvas>
+    <main id="menu" class="menu">
+      <div class="lobby">
+        <header>
+          <div class="brand"><i class="brandmark" aria-hidden="true"></i>KESITCIMZ</div>
+          <div class="tools">
+            <button data-tab="league" class="stat" aria-label="Kişisel rekor ve sıralama">
+              <i class="icon-trophy"></i><b id="best">0</b>
+            </button>
+            <button data-tab="shop" class="stat" aria-label="Toplarım ve gardırop">
+              <span class="ball" aria-hidden="true">⚽</span><b id="wallet">0</b>
+            </button>
+            <button id="mute" class="tool" aria-label="Sesi kapat"><i class="icon-volume-2"></i></button>
+            <button data-tab="settings" class="tool" aria-label="Ayarlar">
+              <i class="icon-settings"></i>
+            </button>
+          </div>
+        </header>
+        <section class="hero">
+          <div class="identity">
+            <div class="eyebrow">DERBİ EDİSYONU</div>
+            <h1>ISTANBUL <em>RUN</em></h1>
+          </div>
+          <div class="stage" id="stage">
+            <div class="halo"></div>
+            <div id="player-number" aria-hidden="true"></div>
+            <div id="portrait" role="img" aria-label="Futbolcu portresi"></div>
+            <div class="picker">
+              <button id="prev" aria-label="Önceki futbolcu"><i class="icon-chevron-left"></i></button>
+              <div aria-live="polite">
+                <div id="team-name"></div>
+                <strong id="player-name"></strong>
+              </div>
+              <button id="next" aria-label="Sonraki futbolcu"><i class="icon-chevron-right"></i></button>
+            </div>
+            <div id="squad" role="group" aria-label="Futbolcu seç"></div>
+          </div>
+          <form class="enter" id="entry">
+            <p id="challenge-target" hidden></p>
+            <label class="field"
+              ><i class="icon-user-round"></i
+              ><input
+                id="username"
+                maxlength="20"
+                autocomplete="nickname"
+                placeholder="Oyuncu adın"
+                aria-label="Oyuncu adın" /><i class="icon-pencil"></i
+            ></label>
+            <button id="start" type="submit" class="primary">
+              <span class="play-mark"></span><span id="start-label">KOŞUYA BAŞLA</span>
+            </button>
+            <div class="sync">
+              <button id="online" type="button" data-tab="settings">
+                <i class="icon-globe"></i><span id="network" role="status">Bağlanıyor…</span></button
+              ><span id="privacy">Adın, takımın ve skorun herkese açık.</span>
+            </div>
+          </form>
+        </section>
+        <nav class="tabbar" aria-label="Oyun menüsü">
+          <button data-tab="league"><i class="icon-trophy"></i>Sıralama</button>
+          <button data-tab="missions">
+            <i class="icon-target"></i>Görevler<span id="reward-dot" hidden></span>
+          </button>
+          <button data-tab="shop"><i class="icon-shirt"></i>Gardırop</button>
+          <button data-tab="help">
+            <i class="icon-gamepad-2"></i><span class="long">Nasıl oynanır?</span
+            ><span class="short">Kontrol</span>
+          </button>
+        </nav>
+      </div>
+    </main>
+    <dialog id="drawer" aria-label="Oyun menüsü">
+      <button id="close" class="tool" aria-label="Kapat" autofocus><i class="icon-x"></i></button>
+      <section id="league" class="panel" hidden>
+        <h2>Skor tablosu</h2>
+        <div class="segments" id="periods">
+          <button data-period="all">Tüm zamanlar</button><button data-period="week">Haftalık</button
+          ><button data-period="mine">Skorlarım</button><button data-period="local">Cihaz</button>
+        </div>
+        <div class="panel-head">
+          <span class="hint" id="league-label"></span
+          ><button class="tool" id="refresh" aria-label="Sıralamayı yenile">
+            <i class="icon-refresh-cw"></i>
+          </button>
+        </div>
+        <div id="teams"></div>
+        <div id="ranks"></div>
+      </section>
+      <section class="panel" id="missions" hidden>
+        <h2>Günlük görevler</h2>
+        <p class="hint">Görevleri tamamla, topları gardıropta kullan.</p>
+        <div id="mission-list"></div>
+      </section>
+      <section class="panel" id="shop" hidden>
+        <h2>Gardırop</h2>
+        <p id="shop-wallet" class="hint"></p>
+        <div id="shop-list"></div>
+      </section>
+      <section class="panel" id="settings" hidden>
+        <h2>Ayarlar</h2>
+        <label class="switch">Çevrimiçi skor kaydı<input id="cloud" type="checkbox" checked /></label>
+        <p class="hint">
+          Açıkken yeni koşularda takma adın, takımın ve puanın sıralamada paylaşılır. Eski cihaz rekorların
+          sadece bu cihazda kalır.
+        </p>
+        <label for="quality">Grafik kalitesi</label
+        ><select id="quality">
+          <option value="low">Düşük</option>
+          <option value="medium">Orta</option>
+          <option value="high">Yüksek</option>
+        </select>
+        <label class="switch">Tribün ve efektler<input id="sound" type="checkbox" checked /></label
+        ><label class="switch">Türkçe spiker<input id="commentary" type="checkbox" checked /></label>
+        <label for="map">Başlangıç rotası</label
+        ><select id="map">
+          <option value="0">Boğaz</option>
+          <option value="1">Köprü</option>
+          <option value="2">Gece arenası</option>
+        </select>
+        <p class="hint" id="renderer-info"></p>
+        <details>
+          <summary>Skorlarımı başka cihaza taşı</summary>
+          <p class="hint">
+            Kodu kopyala ve diğer cihazda buraya yapıştır. Özel kodunu kimseyle paylaşma. Kodla skor geçmişine
+            erişilebilir.
+          </p>
+          <button class="secondary" id="copy-key"><i class="icon-copy"></i> Oyuncu kodumu kopyala</button>
+          <input
+            type="password"
+            autocomplete="off"
+            id="restore-key"
+            placeholder="Özel oyuncu kodu"
+            aria-label="Özel oyuncu kodu"
+          />
+          <button class="secondary" id="restore">Skorlarımı getir</button>
+          <p class="hint" id="restore-info" role="status"></p>
+        </details>
+      </section>
+      <section class="panel" id="help" hidden>
+        <h2>Nasıl oynanır?</h2>
+        <h3>Rakiplerden kaç</h3>
+        <p>
+          Şerit değiştirmek için sağa veya sola, zıplamak için yukarı kaydır. Klavyede yön tuşlarını kullan.
+        </p>
+        <h3>Çalım at ve şut çek</h3>
+        <p>
+          Defansa yaklaşınca ekrana dokun veya E tuşuna bas. 90+4'te ibre yeşil alandayken aynı tuşla şut çek.
+        </p>
+        <h3>Takımına puan kazandır</h3>
+        <p>
+          İlk çarpışmada sarı, ikincide kırmızı kart görürsün. Her takımdaki en iyi koşun çevrimiçi sıralamaya
+          girer.
+        </p>
+        <p class="hint">ISTANBUL RUN · KESITCIMZ V5.1</p>
+      </section>
+    </dialog>
+    <section id="hud" hidden aria-label="Oyun bilgileri">
+      <div class="hud-top">
+        <div class="hud-block"><small>SKOR</small><b id="score">0</b></div>
+        <div class="hud-block"><small>MESAFE</small><b id="distance">0 m</b></div>
+        <div class="hud-block"><small>⚽ TOP</small><b id="coins">0</b></div>
+        <button id="pause" aria-label="Duraklat"><i class="icon-pause"></i></button>
+      </div>
+      <div class="hud-bottom">
+        <span id="cards">🟩 Kart yok</span><span id="combo">x1</span><span id="power"></span>
+      </div>
+      <div id="location" class="location"></div>
+      <div id="toast" role="status"></div>
+      <div id="shot" hidden>
+        <b>90+4 • GOL ŞANSI</b>
+        <div class="shot-track">
+          <div class="shot-zone"></div>
+          <div id="shot-needle"></div>
+        </div>
+        <span>Yeşil alanda ŞUT!</span>
+      </div>
+      <div class="controls">
+        <button id="left" aria-label="Sol"><i class="icon-arrow-left"></i></button
+        ><button id="jump" aria-label="Zıpla"><i class="icon-arrow-up"></i></button
+        ><button id="right" aria-label="Sağ"><i class="icon-arrow-right"></i></button
+        ><button id="action">ÇALIM</button>
+      </div>
+    </section>
+    <section class="overlay" id="paused" hidden>
+      <div class="dialog">
+        <h2>Oyun duraklatıldı</h2>
+        <button id="resume" class="primary">DEVAM ET</button
+        ><button id="quit" class="secondary">ANA MENÜ</button>
+      </div>
+    </section>
+    <section id="red" class="red-card" hidden>
+      <span id="red-icon">🟥</span>
+      <h2 id="red-title">VAR / KIRMIZI KART</h2>
+      <p id="red-text">Hakem kırmızı kart gösterdi!</p>
+    </section>
+    <section class="overlay" id="over" hidden>
+      <div class="dialog">
+        <div class="eyebrow" id="over-label">MAÇ SONU</div>
+        <h2 id="result">0</h2>
+        <p id="record"></p>
+        <p id="breakdown"></p>
+        <p id="submit-status" role="status"></p>
+        <button id="retry" class="primary">TEKRAR OYNA</button
+        ><button id="share" class="secondary">SKOR KARTI PAYLAŞ · 9:16</button
+        ><button id="challenge" class="secondary">ARKADAŞINA MEYDAN OKU</button
+        ><button id="back" class="secondary">ANA MENÜ</button>
+      </div>
+    </section>
+    <noscript>Oyunu oynamak için JavaScript etkin olmalı.</noscript>
+  </body>
 </html>
