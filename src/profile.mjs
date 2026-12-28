@@ -1,4 +1,4 @@
-import { TEAMS, CUP_REWARD } from './core.mjs?v=60';
+import { TEAMS, CUP_REWARD } from './core.mjs?v=61';
 const KEY = 'istanbulRunV5';
 const read = (key, fallback) => {
   try {

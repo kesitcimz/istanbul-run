@@ -1,7 +1,7 @@
-import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=60';
-import { buildModels } from './players.mjs?v=60';
-import { stadium } from './stadium.mjs?v=60';
-import { matchObjects, laneX } from './objects.mjs?v=60';
+import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=61';
+import { buildModels } from './players.mjs?v=61';
+import { stadium } from './stadium.mjs?v=61';
+import { matchObjects, laneX } from './objects.mjs?v=61';
 import { MeshRenderer } from './software.mjs?v=60';
 
 export function createView(target, quality, portrait) {
@@ -96,6 +96,9 @@ export function createView(target, quality, portrait) {
   sun.shadow.normalBias = 0.014;
   const hero = setup.human(lobby),
     player = setup.human(scene);
+  const matchBall = setup.football(hero.root);
+  matchBall.position.set(0, 0.248, -0.504);
+  matchBall.scale.setScalar(0.692);
   hero.root.rotation.y = Math.PI;
   let key = '',
     oldPreview = -1,
@@ -120,12 +123,14 @@ export function createView(target, quality, portrait) {
       change = t;
     }
     const turn = Math.exp(-6 * (t - change));
-    hero.idle(t, 0.235 + 0.18 * turn);
-    hero.root.rotation.y = Math.PI + 0.09 - 0.5 * turn;
-    camera.fov = 31;
+    hero.idle(t, 0.064 + 0.05 * turn);
+    hero.root.rotation.y = Math.PI + 0.056 - 0.34 * turn;
+    matchBall.rotation.set(0.35, 0.26 + 0.085 * Math.sin(2.53 * t), 0.17);
+    camera.fov = 29;
     camera.updateProjectionMatrix();
-    camera.position.set(0, 2.06, 2.68);
-    camera.lookAt(0, 1.965, 0);
+    const z = Math.max(4.42, 3.32 / camera.aspect);
+    camera.position.set(0, 1.3, z);
+    camera.lookAt(0, 0.948, 0);
     render(lobby, studio);
   }
   function init() {
@@ -133,11 +138,11 @@ export function createView(target, quality, portrait) {
     track = stadium(T, scene, setup, soft);
     objects = matchObjects(T, scene, setup, soft);
     referee = setup.human(scene, true);
-    card = setup.box(0.25, 0.37, 0.032, 0xe41022, 0, -0.61, -0.02, referee.arms[1].fore, true);
+    card = setup.box(0.25, 0.37, 0.032, 0xe41022, 0, -0.483, -0.02, referee.arms[1].fore, true);
     // Assistant's fluorescent sleeve bands and watch.
     for (const { fore } of referee.arms) {
-      const band = new T.Mesh(new T.CylinderGeometry(0.064, 0.063, 0.058, 12), setup.material(0xf1ed48));
-      band.position.y = -0.29;
+      const band = new T.Mesh(new T.CylinderGeometry(0.109, 0.108, 0.048, 12), setup.material(0xf1ed48));
+      band.position.y = -0.16;
       fore.add(band);
     }
   }
@@ -160,7 +165,7 @@ export function createView(target, quality, portrait) {
     oldTick = s.tick;
     const progress = s.dist,
       loc = route(s);
-    const phase = s.tick * 0.177 + progress * 0.029;
+    const phase = s.tick * 0.091 + progress * 0.195;
     const delta = laneX(s.lane) - look;
     look += delta * (1 - Math.exp(-elapsed * 0.32));
     chaseX += (look - chaseX) * (1 - Math.exp(-elapsed * 0.119));
@@ -213,17 +218,20 @@ export function createView(target, quality, portrait) {
     if (cinema) {
       const f = T.MathUtils.smoothstep(cinema, 0, 1);
       player.pose(0, 0, false, true);
-      referee.root.position.set(look + 1.34, 0, -0.24);
+      player.root.rotation.y = -0.37 + 3.98 * f;
+      player.head.rotation.x = -0.16 * f;
+      referee.root.position.set(look + 1.53, 0, -0.24);
       referee.root.rotation.y = Math.PI + 0.48;
       referee.pose(0, 0, false, true);
-      referee.arms[1].a.rotation.z = 0.15 + 2.75 * T.MathUtils.smoothstep(cinema, 0, 0.6);
+      referee.arms[1].a.rotation.z = 0.26 + 2.13 * T.MathUtils.smoothstep(cinema, 0, 0.6);
       referee.arms[1].fore.rotation.x = 0.09;
       camera.position.lerp(new T.Vector3(look + 2.13, 1.96, phone ? 5.77 : 3.53), f);
-      camera.lookAt(T.MathUtils.lerp(look * 0.18, look + 0.6, f), 1.12 + f * 0.32, -12 * (1 - f));
+      camera.lookAt(T.MathUtils.lerp(look * 0.18, look + 0.75, f), 1.12 + f * 0.32, -12 * (1 - f));
     }
     render(scene, sun);
   }
   return {
+    faces: setup.faces,
     get mode() {
       return gpu ? 'Three.js 3D • WebGL' : 'Three.js 3D • İşlemci';
     },

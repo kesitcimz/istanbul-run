@@ -8,12 +8,12 @@ export const TEAMS = [
   { name: 'Beşiktaş', primary: '#f4f4f4', secondary: '#25282c' }
 ];
 export const PLAYERS = [
-  { name: 'Kaptan', number: 20, team: 0, skin: 0xdca37c, hair: 0x342820, build: 1 },
-  { name: 'Dev', number: 9, team: 0, skin: 0x835137, hair: 0x252120, build: 1.15 },
-  { name: 'Şimşek', number: 53, team: 1, skin: 0xdca47e, hair: 0x342820, build: 1.05 },
-  { name: 'Panter', number: 45, team: 1, skin: 0x895238, hair: 0xd4ac56, build: 1.08, mask: true },
-  { name: 'Poyraz', number: 19, team: 2, skin: 0xefc09e, hair: 0x4a352a, build: 0.92 },
-  { name: 'Kartal', number: 9, team: 2, skin: 0xe3ad87, hair: 0x30251f, build: 1.08 }
+  { name: 'Asensio', number: 21, team: 0, skin: 0xe8a179, build: 1 },
+  { name: 'Lukaku', number: 9, team: 0, skin: 0x8c4c32, build: 1.09 },
+  { name: 'Barış Alper Yılmaz', menu: 'BARIŞ ALPER', shirt: 'BARIŞ', number: 53, team: 1, skin: 0xf1ae88, build: 1.04 },
+  { name: 'Osimhen', number: 45, team: 1, skin: 0xb86d48, build: 1.02 },
+  { name: 'Trossard', number: 19, team: 2, skin: 0xf2b497, build: 0.97 },
+  { name: 'Vlahović', number: 9, team: 2, skin: 0xe7a383, build: 1.04 }
 ];
 export const CUP_DISTANCE = 1200,
   CUP_REWARD = 60;

@@ -1,70 +1,8 @@
-import { PLAYERS, TEAMS } from './core.mjs?v=60';
+import { PLAYERS, TEAMS } from './core.mjs?v=61';
+import { chibiHeads } from './chibi.mjs?v=61';
+
 export function buildModels(T, soft) {
-  const faces = new T.TextureLoader().load(new URL('../assets/faces.webp', import.meta.url).href);
-  faces.colorSpace = T.SRGBColorSpace;
-  faces.anisotropy = 4;
-  const complexions = new T.MeshStandardMaterial({ map: faces, roughness: 0.74 });
-  const heads = new Map();
-  // Contours run from chin to crown. Frontal projection keeps nose and lips aligned
-  // with the six original character textures, with different jawlines per slot.
-  function sculpt(id) {
-    if (heads.has(id)) return heads.get(id);
-    const width = [1, 1.04, 0.99, 0.98, 0.98, 1.02][id],
-      jaw = [0.98, 1.02, 1.02, 0.92, 0.94, 1.01][id];
-    const profile = [
-      [-0.194, 0.026, 0.049, -0.083, 521],
-      [-0.178, 0.073, 0.089, -0.056, 499],
-      [-0.143, 0.099 * jaw, 0.115, -0.025, 454],
-      [-0.112, 0.124 * jaw, 0.131, -0.011, 414],
-      [-0.091, 0.128, 0.136, -0.008, 388],
-      [-0.067, 0.13, 0.14, -0.005, 358],
-      [-0.047, 0.131, 0.144, -0.003, 333],
-      [-0.032, 0.135, 0.146, -0.002, 311],
-      [-0.012, 0.137, 0.149, 0, 284],
-      [0.01, 0.138, 0.149, 0, 256],
-      [0.031, 0.138, 0.147, 0.002, 230],
-      [0.052, 0.14, 0.151, 0.001, 204],
-      [0.069, 0.142, 0.154, 0, 184],
-      [0.111, 0.142, 0.155, 0.004, 129],
-      [0.149, 0.13, 0.144, 0.006, 81],
-      [0.18, 0.099, 0.118, 0.012, 43],
-      [0.203, 0.056, 0.078, 0.01, 19],
-      [0.212, 0.001, 0.001, 0.01, 14]
-    ];
-    const segments = soft ? 44 : 64,
-      p = [],
-      u = [],
-      indices = [];
-    const bump = (a, b) => Math.exp(-a * a - b * b);
-    profile.forEach(([y, rx, rz, cz, py], i) => {
-      for (let j = 0; j <= segments; j++) {
-        const a = (j / segments - 0.5) * 2 * Math.PI,
-          front = Math.cos(a),
-          x = -Math.sin(a) * rx * width;
-        const eye = (Math.abs(x) - 0.062) / 0.034;
-        let z = cz - rz * front;
-        if (front > 0) {
-          z -= 0.043 * bump(x / 0.024, (y + 0.034) / 0.027) + 0.021 * bump(x / 0.017, (y - 0.004) / 0.057);
-          z += 0.013 * bump(eye, (y - 0.031) / 0.021) - 0.009 * bump(eye, (y + 0.009) / 0.023);
-          z -= 0.01 * bump(x / 0.055, (y + 0.096) / 0.016);
-        }
-        p.push(x, y, z);
-        const sample = front >= 0 ? Math.sin(a) : Math.sign(a) * (0.989 + 0.01 * front);
-        const px = 209 + sample * (py > 460 ? 115 : py > 364 ? 136 : py < 80 ? 116 : 155);
-        const sy = id === 5 ? py + Math.max(0, py - 290) * 0.07 : id === 3 ? py + 6 : py;
-        u.push(((id % 3) + px / 418) / 3, 1 - (Math.floor(id / 3) + sy / 627) / 2);
-        const k = i * (segments + 1) + j;
-        if (i && j) indices.push(k - segments - 2, k - segments - 1, k, k - segments - 2, k, k - 1);
-      }
-    });
-    const shape = new T.BufferGeometry();
-    shape.setAttribute('position', new T.Float32BufferAttribute(p, 3));
-    shape.setAttribute('uv', new T.Float32BufferAttribute(u, 2));
-    shape.setIndex(indices);
-    shape.computeVertexNormals();
-    heads.set(id, shape);
-    return shape;
-  }
+  const heads = chibiHeads(T, soft);
 
   function kit(player, outfit) {
     const t = TEAMS[player.team];
@@ -78,8 +16,8 @@ export function buildModels(T, soft) {
             ? '#101e32'
             : outfit === 'night'
               ? '#17252c'
-              : t.primary,
-      b: outfit === 'cup' ? '#eabb56' : t.secondary,
+              : player.team === 1 ? '#b51c36' : t.primary,
+      b: outfit === 'cup' ? '#eabb56' : player.team === 1 ? '#fca926' : t.secondary,
       boots: outfit === 'gold' ? '#edba35' : '#e8e8de'
     };
   }
@@ -122,15 +60,6 @@ export function buildModels(T, soft) {
   const sphere = (r, c, x, y, z, p) =>
     mesh(
       geo('sphere:' + r, () => new T.SphereGeometry(r, 14, 10)),
-      c,
-      x,
-      y,
-      z,
-      p
-    );
-  const capsule = (r, h, c, x, y, z, p) =>
-    mesh(
-      geo('capsule:' + r + ',' + h, () => new T.CapsuleGeometry(r, h, 5, 10)),
       c,
       x,
       y,
@@ -229,7 +158,7 @@ export function buildModels(T, soft) {
         c.fillRect(0, 0, w, h);
         if (home && !ref) {
           c.fillStyle = kitColors.b;
-          if (player.team === 1) c.fillRect(0, 0, w / 2, h);
+          if (player.team === 1) c.fillRect(w / 2, 0, w / 2, h);
           else for (let x = 0; x < w; x += w / 8) c.fillRect(x, 0, w / 16, h);
         }
         if (!ref && !home) {
@@ -239,31 +168,29 @@ export function buildModels(T, soft) {
         }
         const ink = (player.team === 1 && home) || dark ? '#fffadd' : '#101935';
         if (!ref) {
-          c.fillStyle = dark ? '#101927' : kitColors.a;
-          c.beginPath();
-          if (c.roundRect) c.roundRect(161, 78, 190, 302, 27);
-          else c.rect(161, 78, 190, 302);
-          c.fill();
+          const label = player.shirt || player.name.toUpperCase();
           c.textAlign = 'center';
-          c.fillStyle = ink;
-          c.font = '900 33px Arial';
-          c.fillText((player.name?.split(' ').pop() || '').toLocaleUpperCase('tr'), 256, 124, 177);
-          c.font = '900 233px Arial';
-          c.fillText(player.number, 256, 337, 164);
-          c.font = 'bold 19px Arial';
-          c.fillText('KESITCIMZ', 256, 370, 153);
-        }
-        // The front crosses the UV seam. Paint both halves at the same height.
-        if (!ref) {
+          c.fillStyle = dark ? '#101927' : player.team === 0 && home ? kitColors.b : kitColors.a;
+          c.fillRect(157, 0, 198, 462);
+          c.fillStyle = player.team === 0 && home ? '#fff' : ink;
+          c.font = '900 36px Arial';
+          c.fillText('KESITCIMZ', 256, 118, 168);
+          c.font = '900 284px Arial';
+          c.fillText(player.number, 256, 350, 165);
+          c.font = '900 53px Arial';
+          c.fillText(label, 256, 426, 172);
+          // Both edges of the UV map meet at the chest.
           for (const x of [0, w]) {
-            c.fillStyle = outfit === 'cup' ? '#eabb56' : ink;
-            c.strokeStyle = ink === '#101935' ? '#fff8' : '#15202a99';
-            c.lineWidth = 4;
-            c.font = 'italic 900 34px Arial';
-            c.strokeText('KESITCIMZ', x, 229, 192);
-            c.fillText('KESITCIMZ', x, 229, 192);
-            c.font = 'bold 12px Arial';
-            c.fillText('I S T A N B U L', x, 249, 98);
+            c.fillStyle = outfit === 'cup' ? '#eabb56' : home ? '#fff' : ink;
+            c.strokeStyle = home && player.team !== 1 ? '#0a1632' : '#20172f5c';
+            c.lineWidth = home && player.team !== 1 ? 10 : 4;
+            c.lineJoin = 'round';
+            c.font = '900 61px Arial';
+            c.strokeText(label, x, 223, 124);
+            c.fillText(label, x, 223, 124);
+            c.font = '900 184px Arial';
+            c.strokeText(player.number, x, 369, 79);
+            c.fillText(player.number, x, 369, 79);
           }
           c.fillStyle = dark ? '#fff' : '#13233b';
           c.beginPath();
@@ -275,7 +202,7 @@ export function buildModels(T, soft) {
           c.fill();
           c.fillStyle = outfit === 'cup' ? '#eabb56' : kitColors.a;
           c.fillRect(38, 116, 34, 30);
-          c.fillStyle = ink;
+          c.fillStyle = '#101935';
           c.font = '900 23px Arial';
           c.fillText('K', 55, 140);
           for (let i = 0; i < 3; i++) c.fillRect(w - 75 + i * 10, 130 - i * 6, 7, 11 + i * 6);
@@ -329,339 +256,182 @@ export function buildModels(T, soft) {
     shirts.set(id, m);
     return m;
   }
-  function human(p, ref = false) {
-    const joint = (parent, x = 0, y = 0, z = 0) => {
+
+  // Twelve pentagonal patches sit at the vertices of an icosahedron.
+  const ballGeo = new T.SphereGeometry(0.342, soft ? 16 : 26, soft ? 10 : 22);
+  const patches = new T.IcosahedronGeometry(1, 0).attributes.position;
+  const pentagon = new T.CircleGeometry(0.12, 5);
+  const football = (parent) => {
+    const g = new T.Group();
+    parent.add(g);
+    const base = new T.Mesh(ballGeo, material(0xf6f6ee));
+    g.add(base);
+    base.castShadow = true;
+    const unique = new Set(),
+      z = new T.Vector3(0, 0, 1);
+    for (let i = 0; i < patches.count; i++) {
+      const v = new T.Vector3().fromBufferAttribute(patches, i);
+      const key = v.toArray().join(',');
+      if (unique.has(key)) continue;
+      unique.add(key);
+      const face = new T.Mesh(pentagon, material(0x111729));
+      g.add(face);
+      face.quaternion.setFromUnitVectors(z, v.normalize());
+      face.position.copy(v.multiplyScalar(0.336));
+    }
+    return g;
+  };
+
+  function human(parent, ref = false) {
+    const joint = (p, x = 0, y = 0, z = 0) => {
       const g = new T.Group();
       g.position.set(x, y, z);
-      parent.add(g);
+      p.add(g);
       return g;
     };
-    const root = joint(p),
-      body = joint(root),
-      spine = joint(body, 0, 1.24),
-      head = joint(spine, 0, 1.065, -0.055);
-    shadow(root, 1.56);
-    const own = (color) => material(color).clone();
-    const skin = own(0xb57d54),
-      hair = own(0x261c13),
-      sleeve = own(0xe9bd37),
-      trim = own(0x142b58),
-      shorts = own(0x152341),
-      boot = own(0xf7f3e8),
-      socks = own(0xecc031);
-    skin.map = texture((c, w, h) => {
-      const tone = c.createLinearGradient(0, 0, w, 0);
-      ['#bfb5ad', '#ede5df', '#fff', '#f6eee9', '#bfb5ad'].forEach((v, i) => tone.addColorStop(i / 4, v));
-      c.fillStyle = tone;
-      c.fillRect(0, 0, w, h);
-      const ao = c.createLinearGradient(0, 0, 0, h);
-      ao.addColorStop(0, '#291d204d');
-      ao.addColorStop(0.44, '#27141800');
-      ao.addColorStop(1, '#381c171f');
-      c.fillStyle = ao;
-      c.fillRect(0, 0, w, h);
-    }, 64);
-    function oval(g, m, x, y, z, a, b, d) {
-      const obj = new T.Mesh(
-        geo('oval', () => new T.SphereGeometry(1, soft ? 9 : 16, soft ? 6 : 10)),
-        m
-      );
-      obj.scale.set(a, b, d);
-      obj.position.set(x, y, z);
-      g.add(obj);
-      return obj;
-    }
-    const back = form(
-      [
-        [-0.045, 0.248, 0.157],
-        [0.01, 0.272, 0.183],
-        [0.06, 0.254, 0.172],
-        [0.095, 0.264, 0.173],
-        [0.18, 0.232, 0.139],
-        [0.31, 0.246, 0.145],
-        [0.5, 0.295, 0.159],
-        [0.635, 0.327, 0.184],
-        [0.71, 0.327, 0.157],
-        [0.78, 0.246, 0.128],
-        [0.807, 0.119, 0.099]
-      ],
-      sleeve,
-      spine,
-      32
-    );
-    form(
-      [
-        [0.77, 0.17, 0.123],
-        [0.816, 0.133, 0.112],
-        [0.827, 0.117, 0.11]
-      ],
-      trim,
-      spine
-    );
-    form(
-      [
-        [0.79, 0.119, 0.102],
-        [0.91, 0.096, 0.096],
-        [1.045, 0.11, 0.112]
-      ],
-      skin,
-      spine
-    );
-    const face = new T.Mesh(sculpt(0), complexions);
-    head.add(face);
-    const cap = joint(head);
-    form(
-      [
-        [-0.089, 0.11, 0.07, 0.084],
-        [-0.021, 0.141, 0.096, 0.059],
-        [0.054, 0.15, 0.124, 0.035],
-        [0.124, 0.151, 0.155, 0.004],
-        [0.182, 0.131, 0.135],
-        [0.219, 0.069, 0.073],
-        [0.235, 0.001, 0.001]
-      ],
-      hair,
-      cap,
-      30
-    );
-    const curls = joint(cap);
-    // Short fibre texture, with individual ridges in the silhouette.
-    const fibre = texture((c, w, h) => {
-      c.fillStyle = '#c7c7cc';
-      c.fillRect(0, 0, w, h);
-      let seed = 567;
-      const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 3200; i++) {
-        const x = random() * w,
-          y = random() * h;
-        c.strokeStyle = i % 4 ? '#1214238a' : '#ffffff8c';
-        c.lineWidth = random() * 1.3 + 0.25;
-        c.beginPath();
-        c.moveTo(x, y);
-        c.quadraticCurveTo(x - 1, y - 6, x + random() * 11, y - 13);
-        c.stroke();
-      }
-    }, 256);
-    hair.map = fibre;
-    hair.roughness = 0.62;
-    // Tufts follow the skull, with a higher swept front.
-    for (let i = 0; i < (soft ? 33 : 74); i++) {
-      const ring = i < (soft ? 20 : 44) ? 1 : i % 3 ? 0.62 : 0.28,
-        angle = i * 2.39996;
-      const lock = oval(
-        curls,
-        hair,
-        Math.sin(angle) * ring * 0.105,
-        0.172 + (1 - ring) * 0.055 + Math.sin(i * 77) * 0.013,
-        Math.cos(angle) * ring * 0.112 - 0.017,
-        0.035,
-        0.029 + 0.012 * ring,
-        0.057
-      );
-      lock.rotation.set(0.28, -0.27 + 0.1 * Math.cos(i), -0.12 + Math.cos(i) * 0.15);
-    }
-    const faceguard = joint(head);
+    const root = joint(parent), body = joint(root), spine = joint(body, 0, 0.725);
+    const head = joint(spine, 0, 1.128, -0.065);
+    const skull = heads.mount(head);
+    const contact = shadow(root, 1.64);
+    const oval = (p, mat, x, y, z, rx, ry, rz) => {
+      const g = geo('oval', () => new T.SphereGeometry(1, soft ? 10 : 18, soft ? 7 : 12));
+      const o = new T.Mesh(g, mat);
+      o.position.set(x, y, z);
+      o.scale.set(rx, ry, rz);
+      p.add(o);
+      return o;
+    };
+    const own = () => material(0xffffff).clone();
+    const skin = own(), inner = own(), shirt = own(), trim = own(),
+      shorts = own(), boot = own(), sock = own();
+    const jersey = form([
+      [-0.06, 0.308, 0.263], [-0.025, 0.343, 0.277], [0.009, 0.34, 0.27],
+      [0.045, 0.347, 0.28], [0.17, 0.344, 0.291, -0.013], [0.29, 0.323, 0.28, -0.013],
+      [0.43, 0.32, 0.246], [0.52, 0.345, 0.237], [0.576, 0.313, 0.21],
+      [0.601, 0.221, 0.186], [0.62, 0.138, 0.124]
+    ], shirt, spine, 36);
+    form([[0.59, 0.238, 0.198], [0.623, 0.194, 0.181], [0.637, 0.143, 0.152]], trim, spine);
+    oval(spine, skin, 0, 0.644, 0, 0.171, 0.15, 0.15);
+    oval(body, shorts, 0, 0.638, 0, 0.349, 0.175, 0.258);
+    const arms = [], legs = [];
     for (const d of [-1, 1]) {
-      const ring = new T.Mesh(
-        geo('visor', () => new T.TorusGeometry(0.054, 0.011, 6, 24)),
-        material(0x222530)
-      );
-      ring.position.set(d * 0.063, 0.03, -0.143);
-      ring.scale.y = 0.7;
-      ring.rotation.y = -d * 0.37;
-      faceguard.add(ring);
+      const ear = joint(head, d * 0.435, -0.195, -0.018);
+      ear.rotation.set(0, -d * 0.36, -d * 0.23);
+      oval(ear, skin, 0, 0, 0, 0.087, 0.139, 0.072);
+      oval(ear, inner, 0, 0.01, -0.036, 0.061, 0.094, 0.043);
+      oval(ear, skin, -d * 0.021, -0.043, -0.051, 0.044, 0.053, 0.031);
+      const a = joint(spine, d * 0.321, 0.476),
+        fore = joint(a, 0, -0.262);
+      const half = own(), cuff = own();
+      form([
+        [-0.172, 0.128, 0.133], [-0.06, 0.141, 0.15], [0.021, 0.13, 0.14],
+        [0.082, 0.091, 0.095], [0.105, 0.001, 0.001]
+      ], half, a, 18);
+      form([[-0.192, 0.129, 0.139], [-0.182, 0.135, 0.142], [-0.15, 0.137, 0.145]], cuff, a, 18);
+      oval(a, skin, 0, -0.204, 0, 0.12, 0.169, 0.124);
+      oval(fore, skin, 0, -0.09, 0, 0.106, 0.183, 0.111);
+      const hand = joint(fore, 0, -0.243, -0.003);
+      oval(hand, skin, 0, 0, 0, 0.079, 0.107, 0.092);
+      oval(hand, skin, -d * 0.048, 0, -0.066, 0.044, 0.066, 0.042);
+      for (let j = 0; j < 4; j++)
+        oval(hand, skin, 0, -0.077 + 0.006 * j, -0.064 + j * 0.044, 0.053, 0.055, 0.026);
+      arms.push({ a, fore, half, cuff, hand });
+      const l = joint(body, d * 0.177, 0.704), shin = joint(l, 0, -0.292);
+      oval(l, skin, 0, -0.186, 0, 0.145, 0.226, 0.151);
+      form([
+        [-0.168, 0.164, 0.177], [-0.103, 0.18, 0.203], [0.029, 0.181, 0.21],
+        [0.084, 0.157, 0.176], [0.112, 0.02, 0.021]
+      ], shorts, l, 18);
+      form([[-0.172, 0.168, 0.182], [-0.147, 0.173, 0.19]], trim, l, 18);
+      oval(shin, skin, 0, -0.021, 0, 0.126, 0.133, 0.128);
+      form([
+        [-0.293, 0.093, 0.101], [-0.169, 0.112, 0.124], [-0.094, 0.13, 0.132],
+        [-0.061, 0.135, 0.135], [-0.044, 0.129, 0.13]
+      ], sock, shin, 18);
+      form([[-0.103, 0.133, 0.136], [-0.081, 0.137, 0.14]], trim, shin, 18);
+      const foot = joint(shin, 0, -0.273);
+      oval(foot, shirt, 0, -0.01, -0.048, 0.128, 0.114, 0.194);
+      oval(foot, boot, 0, -0.033, -0.145, 0.128, 0.089, 0.163);
+      oval(foot, boot, 0, -0.088, -0.084, 0.134, 0.043, 0.225);
+      const studs = joint(foot);
+      for (const x of [-0.063, 0.063]) for (const z of [-0.212, -0.105, 0.047])
+        oval(studs, material(0x384152), x, -0.121, z, 0.024, 0.023, 0.025);
+      legs.push({ l, shin, foot, studs });
     }
-    oval(faceguard, material(0x1b1f26), 0, 0.005, -0.175, 0.016, 0.034, 0.012);
-    const arms = [],
-      legs = [];
-    for (const d of [-1, 1]) {
-      oval(head, skin, d * 0.137, -0.009, 0, 0.024, 0.048, 0.027);
-      oval(head, skin, d * 0.138, -0.018, -0.016, 0.016, 0.029, 0.012);
-      const arm = joint(spine, d * 0.315, 0.677),
-        fore = joint(arm, 0, -0.352);
-      form(
-        [
-          [-0.29, 0.088, 0.088],
-          [-0.15, 0.105, 0.112],
-          [-0.035, 0.113, 0.118],
-          [0.046, 0.077, 0.083],
-          [0.075, 0.005, 0.005]
-        ],
-        sleeve,
-        arm,
-        14
-      );
-      form(
-        [
-          [-0.289, 0.091, 0.095],
-          [-0.25, 0.095, 0.099]
-        ],
-        trim,
-        arm,
-        14
-      );
-      form(
-        [
-          [-0.392, 0.063, 0.066],
-          [-0.338, 0.073, 0.076],
-          [-0.258, 0.085, 0.084],
-          [-0.21, 0.07, 0.078]
-        ],
-        skin,
-        arm,
-        12
-      );
-      form(
-        [
-          [-0.362, 0.045, 0.054],
-          [-0.238, 0.053, 0.058],
-          [-0.11, 0.069, 0.077],
-          [0, 0.066, 0.068],
-          [0.04, 0.041, 0.053]
-        ],
-        skin,
-        fore,
-        12
-      );
-      oval(fore, skin, 0, -0.405, -0.006, 0.049, 0.098, 0.064);
-      oval(fore, skin, -d * 0.029, -0.403, -0.052, 0.032, 0.059, 0.027);
-      arms.push({ a: arm, fore });
-      const l = joint(body, d * 0.132, 1.15),
-        shin = joint(l, 0, -0.528);
-      form(
-        [
-          [-0.385, 0.146, 0.144],
-          [-0.254, 0.142, 0.157],
-          [-0.065, 0.149, 0.174],
-          [0.063, 0.133, 0.133]
-        ],
-        shorts,
-        l,
-        16
-      );
-      form(
-        [
-          [-0.386, 0.148, 0.146],
-          [-0.357, 0.147, 0.146]
-        ],
-        sleeve,
-        l,
-        16
-      );
-      form(
-        [
-          [-0.564, 0.087, 0.087],
-          [-0.5, 0.096, 0.099],
-          [-0.346, 0.128, 0.124],
-          [-0.274, 0.127, 0.126]
-        ],
-        skin,
-        l,
-        16
-      );
-      form(
-        [
-          [-0.528, 0.054, 0.062],
-          [-0.401, 0.056, 0.066],
-          [-0.22, 0.085, 0.099, 0.018],
-          [-0.145, 0.093, 0.1, 0.023],
-          [-0.056, 0.086, 0.087]
-        ],
-        socks,
-        shin,
-        16
-      );
-      form(
-        [
-          [-0.092, 0.089, 0.094, 0.009],
-          [-0.045, 0.085, 0.092, 0.004]
-        ],
-        trim,
-        shin,
-        16
-      );
-      oval(shin, skin, 0, -0.009, 0, 0.09, 0.099, 0.09);
-      const foot = joint(shin, 0, -0.493);
-      oval(foot, boot, 0, -0.018, -0.064, 0.083, 0.085, 0.164);
-      oval(foot, boot, 0, -0.045, -0.162, 0.084, 0.057, 0.128);
-      oval(foot, material(0x1b2032), 0, -0.086, -0.096, 0.085, 0.029, 0.189);
-      legs.push({ l, shin, foot });
+    if (ref) {
+      oval(head, material(0x142334), 0, 0.325, 0, 0.519, 0.304, 0.56);
+      oval(head, material(0xdef13f), 0, 0.231, -0.417, 0.43, 0.042, 0.25);
+      dress({ face: 4, team: 2, skin: 0xebb797, build: 1, number: 0 }, 'night');
     }
-    form(
-      [
-        [1.037, 0.234, 0.164],
-        [1.16, 0.267, 0.17],
-        [1.255, 0.247, 0.143]
-      ],
-      shorts,
-      body,
-      20
-    );
     function dress(player, outfit = 'classic') {
       const k = kit(player, outfit);
-      skin.color.set(player.skin).multiplyScalar(0.82);
-      hair.color.set(player.hair);
-
-      const id = player.face ?? Math.max(0, PLAYERS.indexOf(player));
-      face.geometry = sculpt(id);
-      cap.visible = id !== 1;
-      curls.visible = id !== 4 && !ref;
-      curls.scale.set(1, [1.03, 1, 0.98, 1.09, 0.9, 1][id], 1);
-      curls.rotation.y = 0.5 * id;
-      cap.scale.set(1, id === 2 ? 1.07 : id === 4 ? 0.95 : 1, 1);
-      curls.rotation.z = [0.13, 0, -0.17, 0, 0, -0.08][id];
-      faceguard.visible = !!player.mask;
-      sleeve.color.set(ref ? 0x181e29 : k.a);
+      skull.dress(player.face ?? PLAYERS.indexOf(player));
+      skin.color.set(player.skin);
+      inner.color.copy(skin.color).multiplyScalar(0.55);
+      shirt.color.set(ref ? 0x181e29 : k.a);
       trim.color.set(ref ? 0xe7f351 : k.b);
-      socks.color.set(ref ? 0x151920 : k.a);
-      shorts.color.set(ref ? 0x1b2229 : k.b);
+      sock.color.set(ref ? 0x151920 : k.a);
+      shorts.color.set(ref ? 0x1b2229 : player.team === 1 ? k.a : k.b);
       boot.color.set(k.boots);
-      back.material = fabric(player, outfit, ref);
+      arms.forEach(({ half, cuff }, i) => {
+        const home = !ref && (outfit === 'classic' || outfit === 'gold');
+        const flip = home && (player.team === 0 || (player.team === 1 && !i));
+        half.color.copy(flip ? trim.color : shirt.color);
+        cuff.color.copy(flip ? shirt.color : trim.color);
+      });
+      jersey.material = fabric(player, outfit, ref);
       spine.scale.x = player.build;
-      head.scale.x = 1 / player.build;
+      head.scale.x = 1.068 / player.build;
     }
-    if (ref) dress({ face: 4, team: 2, skin: 0xc18c65, hair: 0x342820, build: 1, number: 0 }, 'night');
+
+    // Use distance and simulation ticks for cadence. The server owns vertical
+    // motion, so a visual hop cannot dodge an obstacle or cause a second jump.
     function pose(phase, jump = 0, skill = false, still = false) {
+      const run = still || jump > 0 ? 0 : 1;
+      const stride = Math.sin(phase) * run, air = Math.min(1, jump * 3);
+      body.position.y = jump + Math.abs(stride) * 0.087;
+      body.position.x = stride * 0.043;
+      contact.scale.setScalar(1.64 - air * 0.42);
       spine.scale.y = 1;
-      head.rotation.z = 0;
-      const stride = Math.sin(phase),
-        run = still ? 0 : 1;
-      body.position.y = jump + 0.039 * run * Math.cos(phase * 2);
-      spine.rotation.set(-0.14 * run, run * stride * 0.15, skill ? stride * 0.29 : stride * run * 0.042);
-      head.rotation.y = -stride * 0.09 * run;
-      head.rotation.x = 0.07 * run;
+      spine.rotation.set(-0.14 * run - 0.09 * air, stride * 0.12, stride * (skill ? 0.27 : 0.08));
+      head.rotation.set(0.09 * run + 0.19 * air, -stride * 0.1, -stride * 0.039);
       arms.forEach(({ a, fore }, i) => {
-        const side = i === 0 ? -1 : 1,
-          w = side * stride * run;
-        a.rotation.x = w * 0.82 - 0.18 * run;
-        a.rotation.z = side * (skill ? 0.67 : 0.175);
-        fore.rotation.x = run * (1.18 + 0.17 * w) + 0.12;
+        const side = i ? 1 : -1;
+        a.rotation.set(side * stride * 0.92 - run * 0.16, 0, side * (skill ? 0.93 : 0.24 + air * 0.77));
+        fore.rotation.set(0.17 + run * 0.99 + air * 0.29, 0, 0);
       });
       legs.forEach(({ l, shin, foot }, i) => {
-        const side = i === 0 ? -1 : 1,
-          w = side * stride;
+        const side = i ? 1 : -1, w = side * stride;
         const lift = run * Math.max(0, Math.cos(phase) * side);
-        l.rotation.z = side * 0.04;
-        l.rotation.x = jump > 0.05 ? 0.65 - side * 0.57 : (0.23 - w * 0.81) * run;
-        shin.rotation.x = jump > 0.05 ? -1.25 : (-0.12 - 0.24 * Math.max(w, 0) - 1.25 * lift) * run;
-        foot.rotation.x = jump > 0.05 ? -0.4 : 0.22 * lift - 0.23 * w * run;
+        l.rotation.set((0.19 * run - w * 0.92) + air * (0.69 - side * 0.57), 0, side * 0.055, 'YXZ');
+        shin.rotation.x = -1.12 * air - 0.14 * run - 0.27 * Math.max(w, 0) - 1.17 * lift;
+        foot.rotation.x = -0.38 * air + 0.18 * lift - 0.23 * w;
       });
     }
     function idle(time, angle) {
       pose(0, 0, false, true);
-      const breath = Math.sin(2.5 * time);
-      spine.rotation.set(0.025 + 0.014 * breath, angle + 0.045 * Math.sin(time), -0.023);
-      spine.scale.y = 1 + 0.007 * breath;
-      head.rotation.set(
-        -0.014 + 0.021 * Math.sin(time * 1.7),
-        -angle * 0.77 + 0.067 * Math.sin(1.1 * time),
-        0.024 * Math.sin(1.33 * time)
-      );
+      const breath = Math.sin(time * 2.53);
+      body.position.y = -0.482;
+      spine.rotation.set(0.043, angle, -0.015 + 0.018 * breath);
+      spine.scale.y = 1 + 0.013 * breath;
+      head.rotation.set(0.034 + 0.026 * breath, -angle * 0.7 + 0.078 * Math.sin(1.12 * time),
+        0.057 * Math.sin(1.61 * time));
       arms.forEach(({ a, fore }, i) => {
-        a.rotation.z = (i ? 1 : -1) * (0.195 + 0.016 * breath);
-        a.rotation.x = -0.14;
-        fore.rotation.x = 0.47;
+        const d = i ? 1 : -1;
+        a.rotation.set(0.68, d * 0.33, d * 0.27, 'YXZ');
+        fore.rotation.set(0.53 + 0.043 * breath, 0, -d * 0.51, 'ZXY');
       });
+      legs.forEach(({ l, shin, foot }, i) => {
+        const d = i ? 1 : -1;
+        l.rotation.set(1.86, -d * 0.68, 0, 'YXZ');
+        shin.rotation.x = -0.76;
+        foot.rotation.x = 0.13 + 0.1 * Math.sin(3.14 * time + i * Math.PI);
+      });
+    }
+    function detail(distance) {
+      skull.detail(distance);
+      for (const leg of legs) leg.studs.visible = distance < 9;
+      for (const arm of arms) arm.hand.visible = distance < 25;
     }
     root.traverse((m) => {
       if (m.isMesh && !m.material.transparent) {
@@ -670,15 +440,7 @@ export function buildModels(T, soft) {
       }
     });
     pose(0, 0, false, true);
-    function detail(distance) {
-      // Avoid drawing individual locks of hair and a high-resolution face across the pitch.
-      curls.visible = distance < 12 && face.geometry === heads.get(2);
-      face.visible = distance < 24;
-      if (!farHead) farHead = oval(head, skin, 0, 0, 0, 0.142, 0.191, 0.15);
-      farHead.visible = !face.visible;
-    }
-    let farHead;
     return { root, body, spine, head, arms, legs, dress, pose, idle, detail };
   }
-  return { box, sphere, line, human, material, texture, shadow, ready: () => !!faces.image?.width };
+  return { box, sphere, line, human, material, texture, football, shadow, faces: heads.faces, ready: heads.ready };
 }

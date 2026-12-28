@@ -1,4 +1,4 @@
-import { PLAYERS, defenderLane } from './core.mjs?v=60';
+import { PLAYERS, defenderLane } from './core.mjs?v=61';
 export const laneX = (l) => l * 3.15;
 export function matchObjects(T, scene, model, soft) {
   const { box, sphere, material, texture, human, line, shadow } = model;
@@ -14,27 +14,7 @@ export function matchObjects(T, scene, model, soft) {
     p.add(obj);
     return obj;
   };
-  // Twelve pentagonal patches sit at the vertices of an icosahedron.
-  const ballGeo = new T.SphereGeometry(0.342, soft ? 16 : 26, soft ? 10 : 22);
-  const patches = new T.IcosahedronGeometry(1, 0).attributes.position;
-  const pentagon = new T.CircleGeometry(0.12, 5);
-  function football(parent) {
-    const g = group(parent),
-      base = mesh(ballGeo, material(0xf6f6ee), g);
-    base.castShadow = true;
-    const unique = new Set(),
-      z = new T.Vector3(0, 0, 1);
-    for (let i = 0; i < patches.count; i++) {
-      const v = new T.Vector3().fromBufferAttribute(patches, i);
-      const key = v.toArray().join(',');
-      if (unique.has(key)) continue;
-      unique.add(key);
-      const face = mesh(pentagon, material(0x111729), g);
-      face.quaternion.setFromUnitVectors(z, v.normalize());
-      face.position.copy(v.multiplyScalar(0.336));
-    }
-    return g;
-  }
+  const { football } = model;
   const cardText = texture(
     (c, w, h) => {
       c.fillStyle = '#fc6523';
@@ -149,10 +129,10 @@ export function matchObjects(T, scene, model, soft) {
       item.actor = opponent(g, kind === 'slide' ? 2 : 4);
       if (kind === 'wall') {
         item.partner = opponent(g, 2);
-        item.actor.root.position.x = -0.49;
-        item.partner.root.position.x = 0.49;
+        item.actor.root.position.x = -0.57;
+        item.partner.root.position.x = 0.57;
         const sign = mesh(new T.PlaneGeometry(1.37, 0.45), new T.MeshBasicMaterial({ map: indicator }), g);
-        sign.position.y = 3.17;
+        sign.position.y = 3.08;
       }
       if (kind === 'slide') {
         const mark = mesh(new T.RingGeometry(0.62, 0.71, 24), material(0xff7211, true), g);
@@ -218,7 +198,7 @@ export function matchObjects(T, scene, model, soft) {
         a.body.rotation.y = 0;
         if (key === 'slide') {
           const t = T.MathUtils.smoothstep(19 - dist, 0, 10);
-          a.body.position.y -= t * 0.89;
+          a.body.position.y -= t * 0.49;
           a.body.rotation.y = t * (o.lane > 0 ? 0.62 : -0.62);
           a.spine.rotation.x = t * 0.59;
           a.legs.forEach(({ l, shin }, i) => {
