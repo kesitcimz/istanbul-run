@@ -62,7 +62,7 @@ export function createLeague({
       const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
       if (
         req.method === 'GET' &&
-        /^(index\.html|src\/[a-z-]+\.(mjs|css)|assets\/[a-z0-9-]+\.(woff2?|webp|js))$/.test(file)
+        /^(index\.html|src\/[a-z-]+\.(mjs|css)|assets\/[a-z0-9-]+\.(woff2?|webp|mp3|js))$/.test(file)
       ) {
         const bytes = await readFile(resolve(root, file));
         const type = {
@@ -72,6 +72,7 @@ export function createLeague({
           '.css': 'text/css; charset=utf-8',
           '.woff2': 'font/woff2',
           '.woff': 'font/woff',
+          '.mp3': 'audio/mpeg',
           '.webp': 'image/webp'
         }[extname(file)];
         res.writeHead(200, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff' });

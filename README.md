@@ -1,8 +1,20 @@
-# ISTANBUL RUN — KESITCIMZ | V5.1
+# ISTANBUL RUN — KESITCIMZ | V6.0 · İstanbul Kupası
 
-[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=5.1) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
+[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=6.0) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
 
-Boğaz'dan gece arenasına uzanan üç şeritli futbol koşusu. Altı futbolcu arasında geçiş yapmak için portrelere dokun, okları kullan veya oyuncuyu yana kaydır. Seçtiğin takım menünün, formanın ve sahanın renklerini belirler. Menüdeki portreler temsili görsellerdir. Maçta hareketli 3B modeller kullanılır. WebGL yoksa oyun Canvas 2D ile devam eder.
+Boğaz'dan gece arenasına uzanan üç şeritli futbol koşusu. Altı futbolcu arasında geçiş yapmak için portrelere dokun, okları kullan veya oyuncuyu yana kaydır. Seçtiğin takım menünün, formanın ve sahanın renklerini belirler. Karakter seçimi ve maçta aynı hareketli 3B modeller kullanılır. Altı özgün avatar, üç takım ve forma numaralarıyla eşleşir. Yüzler ve KESITCIMZ formaları temsili tasarımlardır.
+
+## İstanbul Kupası
+
+Üç adet 400 metrelik etabı tamamla ve en az bir gol at. Sonraki her 1.200 metrede iki gol gerekir. Her kupa 2.000 puan ve 60 top kazandırır. İlk kupayla şampiyon forması açılır. Kupa sayın ve gardırobun bu cihazda saklanır. Skorların çevrimiçi kaydedilir.
+
+- Hız arttıkça tepki süresi azalır ve şut aralığı daralır. Turuncu bariyerden atla, ikili barajı çalımla aş, kayarak gelen savunmacının hedef halkasından kaç. Her sırada en az bir güvenli şerit var.
+- İlk sarı kartta hakem 5 saniyelik takibe başlar. Ödüller bu süreyi 3 saniyeye kadar azaltır. Takip bitince sarı kart kalır. İkinci çarpışmada maç sona erer.
+- Ayarlardan özgün enstrümantal maç müziğini, tribün efektlerini ve spikeri ayrı ayrı açabilirsin.
+
+## Görüntü
+
+Three.js ile animasyonlu futbolcular, gölgeler, çim, tribünler, dalgalanan bayraklar, köprü, vapurlar ve sahil oluşturulur. WebGL 2 yoksa aynı 3B geometri, kamera ve malzemeler yazılımsal olarak çizilir. Düşük grafik ayarı çözünürlüğü düşürür. Eski telefonlarda kare hızı değişebilir.
 
 ## Nasıl oynanır?
 
@@ -35,6 +47,8 @@ npm start
 GitHub Pages oyun dosyalarını sunar. src/config.mjs yalnızca yayın adresinde ayrı HTTPS skor servisini seçer. Yerel sunucu ve yayındaki D1 servisi aynı server/score-api.mjs kodunu ve ortak koşu motorunu kullanır. server/records.sql tablo tanımlarını içerir. Koşu motoru veya API değişirse sunucu sürümünü de güncelle.
 
 Sunucu koşuya özel bir kimlik ve başlangıç değeri üretir. Bitişte hareketleri yeniden oynatır, süreyi kontrol eder ve puanı kendi hesaplar. Tekrarlanan kayıt isteği aynı koşuya fazladan puan kazandırmaz. Sistem oyuncu kodunun özetini saklar. Takma adlar doğrulanmış kimlik değildir ve doğrulama tüm botları engellemez.
+
+Yeni koşular V6 kurallarıyla doğrulanır. Sunucu, eski sürümden bekleyen gönderimler için V5.1 doğrulayıcısını saklar.
 
 Testler koşu tekrarını, güvenli şeritleri, kartları, çalımı, şutu, İstanbul hafta sınırını, kayıt doğrulamasını, yinelenen gönderimleri, profil ayrımını ve sunucu yeniden başlatıldıktan sonra skorların kalıcılığını kapsar.
 

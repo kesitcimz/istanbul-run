@@ -1,4 +1,4 @@
-import { API_BASE } from './config.mjs?v=51';
+import { API_BASE } from './config.mjs?v=60';
 
 const storageKey = 'istanbulRunner51';
 const prefix = 'istanbulUpload51:';
@@ -63,7 +63,7 @@ async function request(path, body, timeout = 8000) {
 }
 export async function join(name, player) {
   const key = getKey();
-  const { id, seed } = await request('/start', { key, name, player }, 5200);
+  const { id, seed } = await request('/start', { key, name, player, rules: 6 }, 5200);
   if (!isKey(id) || !Number.isInteger(seed)) throw Error('Koşu başlatılamadı');
   return { id, seed, key, started: Date.now() };
 }

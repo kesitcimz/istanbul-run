@@ -1,4 +1,18 @@
-import { createRun, step, PLAYERS, TEAMS, MAPS, route, shotPosition, multiplier, HZ } from './core.mjs';
+import {
+  createRun,
+  step,
+  PLAYERS,
+  TEAMS,
+  MAPS,
+  route,
+  shotPosition,
+  multiplier,
+  HZ,
+  shotWindow,
+  objective,
+  pursuit,
+  CUP_DISTANCE
+} from './core.mjs?v=60';
 import {
   loadProfile,
   persist,
@@ -10,10 +24,10 @@ import {
   MISSION_DATA,
   OUTFITS,
   teamName
-} from './profile.mjs?v=51';
-import { createView } from './render.mjs?v=51';
-import { MatchAudio } from './audio.mjs';
-import * as cloud from './cloud.mjs?v=51';
+} from './profile.mjs?v=60';
+import { createView } from './render.mjs?v=60';
+import { MatchAudio } from './audio.mjs?v=60';
+import * as cloud from './cloud.mjs?v=60';
 
 const $ = (id) => document.getElementById(id);
 const p = loadProfile(),
@@ -44,16 +58,13 @@ const node = (tag, text, cls) => {
   if (cls) e.className = cls;
   return e;
 };
-function tile(el, i) {
-  el.style.setProperty('--col', (i % 3) * 50 + '%');
-  el.style.setProperty('--row', i < 3 ? '0%' : '100%');
-}
 PLAYERS.forEach((pl, i) => {
   const btn = node('button', undefined, 'head');
   const t = TEAMS[pl.team];
   btn.setAttribute('aria-label', pl.name);
   btn.title = pl.name;
-  tile(btn, i);
+  btn.append(node('span', pl.number, 'kit-number'));
+  btn.setAttribute('data-team', pl.team);
   btn.style.setProperty('--kit', t.primary);
   btn.style.setProperty('--trim', t.secondary);
   btn.onclick = () => choose(i - selected);
@@ -69,7 +80,7 @@ function theme() {
   $('player-name').textContent = pl.name;
   $('team-name').textContent = t.name;
   $('player-number').textContent = pl.number;
-  tile($('portrait'), selected);
+
   $('portrait').setAttribute('aria-label', pl.name + ' temsili futbolcu portresi');
   [...$('squad').children].forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === selected)));
   p.selected = selected;
@@ -104,7 +115,7 @@ function teamRows(el, values) {
   });
 }
 function showVoice() {
-  const muted = !p.settings.sound && !p.settings.commentary;
+  const muted = !p.settings.sound && !p.settings.commentary && !p.settings.music;
   $('mute').firstElementChild.className = muted ? 'icon-volume-x' : 'icon-volume-2';
   $('mute').setAttribute('aria-label', muted ? 'Sesi aç' : 'Sesi kapat');
 }
@@ -125,6 +136,8 @@ function connection(status = onlineAvailable) {
     : 'Skor yalnızca bu cihazda tutulur.';
 }
 function menuData() {
+  $('cup-count').textContent = number(p.cups) + ' kupa';
+  $('cup-total').textContent = 'Kazandığın kupa sayısı · ' + number(p.cups);
   $('best').textContent = number(p.best);
   $('wallet').textContent = number(p.wallet);
   const d = today(p);
@@ -152,9 +165,15 @@ function menuData() {
     const row = node('div', undefined, 'item-row'),
       info = node('div'),
       unlocked = p.unlocked.includes(o.id),
-      button = node('button', p.outfit === o.id ? 'Seçili' : unlocked ? 'Giy' : o.cost + ' ⚽');
-    info.append(node('strong', o.name), node('small', unlocked ? 'Açık' : 'Toplarla aç'));
-    button.disabled = p.outfit === o.id || (!unlocked && p.wallet < o.cost);
+      button = node(
+        'button',
+        p.outfit === o.id ? 'Seçili' : unlocked ? 'Giy' : o.cup ? 'Kupa kazan' : o.cost + ' ⚽'
+      );
+    info.append(
+      node('strong', o.name),
+      node('small', unlocked ? 'Açık' : o.cup ? 'İstanbul Kupası ödülü' : 'Toplarla aç')
+    );
+    button.disabled = p.outfit === o.id || (!unlocked && (o.cup || p.wallet < o.cost));
     button.onclick = () => {
       equip(p, o.id);
       menuData();
@@ -306,7 +325,7 @@ $('stage').addEventListener('pointerup', (e) => {
   if (portraitX !== null && Math.abs(e.clientX - portraitX) > 25) choose(e.clientX < portraitX ? 1 : -1);
   portraitX = null;
 });
-for (const key of ['quality', 'sound', 'commentary', 'map', 'cloud']) {
+for (const key of ['quality', 'music', 'sound', 'commentary', 'map', 'cloud']) {
   const el = $(key);
   if (el.type === 'checkbox') el.checked = p.settings[key];
   else el.value = p.settings[key];
@@ -323,9 +342,9 @@ for (const key of ['quality', 'sound', 'commentary', 'map', 'cloud']) {
   };
 }
 $('mute').onclick = () => {
-  const on = !p.settings.sound && !p.settings.commentary;
-  p.settings.sound = p.settings.commentary = on;
-  $('sound').checked = $('commentary').checked = on;
+  const on = !p.settings.sound && !p.settings.commentary && !p.settings.music;
+  p.settings.sound = p.settings.commentary = p.settings.music = on;
+  $('sound').checked = $('commentary').checked = $('music').checked = on;
   audio.cancel();
   showVoice();
   persist(p);
@@ -356,7 +375,7 @@ async function start() {
   finishedId = null;
   passed = false;
   const init = p.settings.cloud ? cloud.join(p.name || 'Misafir', selected).catch(() => null) : null;
-  view ??= createView($('game'), p.settings.quality);
+  view.init();
   activeRun = await init;
   if (p.settings.cloud) connection(Boolean(activeRun));
   $('start-label').textContent = 'KOŞUYA BAŞLA';
@@ -391,7 +410,21 @@ function updateHUD() {
   $('score').textContent = number(s.score);
   $('distance').textContent = number(s.dist) + ' m';
   $('coins').textContent = number(s.coins);
-  $('cards').textContent = s.yellow ? '🟨 Sarı kart' : '🟩 Kart yok';
+
+  const chase = pursuit(s),
+    cup = objective(s);
+  $('cards').textContent = chase
+    ? 'Takip · ' + Math.ceil(chase.duration - chase.age) + ' sn'
+    : s.yellow
+      ? 'Sarı kart'
+      : 'Kart yok';
+  $('cards').classList.toggle('caution', !!s.yellow);
+  $('current-round').textContent = cup.round;
+  $('cup-target').textContent = cup.remaining + ' m kaldı  ·  ' + cup.goals + '/' + cup.needed + ' gol';
+  $('meters').style.transform = 'scaleX(' + cup.meters / CUP_DISTANCE + ')';
+  const margin = shotWindow(s) * 100;
+  $('zone').style.width = 2 * margin + '%';
+  $('zone').style.left = 50 - margin + '%';
   $('combo').textContent = 'x' + multiplier(s) + ' • ' + s.combo;
   $('power').textContent = [
     s.shield ? 'VAR' : '',
@@ -447,7 +480,16 @@ function finish(now) {
   cinemaStart = now;
   audio.stop();
   const localSaved = complete(p, s, p.name || 'Misafir', PLAYERS[selected].team);
-  $('red-icon').textContent = s.reason === 'red' ? '🟥' : '🏁';
+  display('hud', false);
+  $('cup-result').textContent = s.cups
+    ? s.cups + ' kupa · +' + s.cups * 60 + ' top · Şampiyon forması açık'
+    : 'Kupa hedefi · ' +
+      number(s.dist % CUP_DISTANCE) +
+      ' / 1.200 m · ' +
+      objective(s).goals +
+      '/' +
+      objective(s).needed +
+      ' gol';
   $('red-title').textContent = s.reason === 'red' ? 'VAR / KIRMIZI KART' : 'MAÇ SONU';
   $('red-text').textContent = s.reason === 'red' ? 'Hakem kırmızı kart gösterdi!' : 'Süre doldu!';
   display('red', true);
@@ -491,7 +533,18 @@ setInterval(() => {
   sync();
   if ($('drawer').open && !$('league').hidden && period !== 'local') scores();
 }, 30000);
+let lastPreview = -Infinity;
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 function loop(now) {
+  if (
+    state === 'menu' &&
+    !document.hidden &&
+    !$('drawer').open &&
+    now - lastPreview > (reduced.matches ? 240 : 1000 / 28)
+  ) {
+    view.preview(reduced.matches ? 0 : now / 1000, selected, p.outfit);
+    lastPreview = now;
+  }
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
   if (state === 'run') {
@@ -630,7 +683,7 @@ function storyBlob() {
   text(number(s.dist) + ' m  •  ' + s.coins + ' TOP', 1430, 43);
   text(s.goals + ' GOL  •  ' + s.dribbles + ' ÇALIM', 1510, 43);
   text('REKORUMU GEÇ!', 1740, 58, t.primary);
-  text('KESITCIMZ  /  V5.1', 1820, 28, '#c2d1d2');
+  text('KESITCIMZ  /  V6.0', 1820, 28, '#c2d1d2');
   return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
 }
 $('share').onclick = async () => {
@@ -669,6 +722,7 @@ $('challenge').onclick = async () => {
     if (e.name !== 'AbortError') $('submit-status').textContent = 'Bağlantı paylaşılamadı.';
   }
 };
+view = createView($('game'), p.settings.quality, $('portrait'));
 theme();
 menuData();
 sync();
