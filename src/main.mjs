@@ -28,6 +28,7 @@ import {
 import { createView } from './render.mjs?v=60';
 import { MatchAudio } from './audio.mjs?v=60';
 import * as cloud from './cloud.mjs?v=60';
+import { scoreCardData, prepareScoreCard, resetScoreCard, expandCard } from './score-card.mjs?v=601';
 
 const $ = (id) => document.getElementById(id);
 const p = loadProfile(),
@@ -391,6 +392,7 @@ async function start() {
   last = performance.now();
   display('menu', false);
   display('over', false);
+  resetScoreCard();
   display('red', false);
   display('paused', false);
   display('hud', true);
@@ -454,6 +456,7 @@ function showMenu() {
   display('red', false);
   display('paused', false);
   display('over', false);
+  resetScoreCard();
   menuData();
   theme();
   if (p.settings.cloud) scores(true);
@@ -479,7 +482,10 @@ function finish(now) {
   state = 'cinema';
   cinemaStart = now;
   audio.stop();
-  const localSaved = complete(p, s, p.name || 'Misafir', PLAYERS[selected].team);
+  const player = p.name || 'Misafir',
+    team = PLAYERS[selected].team;
+  const localSaved = complete(p, s, player, team);
+  prepareScoreCard(scoreCardData(s, player, team));
   display('hud', false);
   $('cup-result').textContent = s.cups
     ? s.cups + ' kupa · +' + s.cups * 60 + ' top · Şampiyon forması açık'
@@ -609,6 +615,11 @@ const keymap = {
   Enter: 'action'
 };
 addEventListener('keydown', (e) => {
+  if (state === 'over' && e.key === 'Escape' && $('over').classList.contains('expanded')) {
+    expandCard(false);
+    $('preview').focus();
+    return;
+  }
   if (state === 'run' && e.key === 'Escape') {
     pause();
     return;
@@ -645,67 +656,7 @@ addEventListener('resize', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
-function storyBlob() {
-  const c = document.createElement('canvas');
-  c.width = 1080;
-  c.height = 1920;
-  const g = c.getContext('2d'),
-    t = TEAMS[PLAYERS[selected].team];
-  const bg = g.createLinearGradient(0, 0, 1080, 1920);
-  bg.addColorStop(0, '#071619');
-  bg.addColorStop(0.62, t.secondary);
-  bg.addColorStop(1, '#071619');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 1080, 1920);
-  g.strokeStyle = t.primary;
-  g.lineWidth = 8;
-  g.strokeRect(45, 45, 990, 1830);
-  g.strokeStyle = '#ffffff28';
-  g.lineWidth = 3;
-  g.strokeRect(85, 700, 910, 760);
-  g.beginPath();
-  g.arc(540, 1080, 240, 0, Math.PI * 2);
-  g.stroke();
-  const text = (v, y, size, color = '#fff', weight = '900') => {
-    g.font = weight + ' ' + size + 'px Arial';
-    g.fillStyle = color;
-    g.textAlign = 'center';
-    g.fillText(v, 540, y, 910);
-  };
-  text('KESITCIMZ', 180, 44, t.primary);
-  text('ISTANBUL RUN', 350, 100);
-  text('DERBİ DEVRİMİ', 440, 44, t.primary);
-  text(PLAYERS[selected].name, 600, 60);
-  text(t.name, 666, 46, t.primary);
-  text(number(s.score), 1030, 165);
-  text('PUAN', 1145, 52, t.primary);
-  text(p.name || 'Misafir', 1280, 66);
-  text(number(s.dist) + ' m  •  ' + s.coins + ' TOP', 1430, 43);
-  text(s.goals + ' GOL  •  ' + s.dribbles + ' ÇALIM', 1510, 43);
-  text('REKORUMU GEÇ!', 1740, 58, t.primary);
-  text('KESITCIMZ  /  V6.0', 1820, 28, '#c2d1d2');
-  return new Promise((resolve) => c.toBlob(resolve, 'image/png'));
-}
-$('share').onclick = async () => {
-  if (!s) return;
-  try {
-    const blob = await storyBlob();
-    if (!blob) return;
-    const file = new File([blob], 'istanbul-run-skor.png', { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'ISTANBUL RUN' });
-    } else {
-      const url = URL.createObjectURL(blob),
-        a = node('a');
-      a.href = url;
-      a.download = file.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    }
-  } catch (e) {
-    if (e.name !== 'AbortError') $('submit-status').textContent = 'Skor kartı paylaşılamadı.';
-  }
-};
+$('preview').onclick = () => expandCard(!$('over').classList.contains('expanded'));
 $('challenge').onclick = async () => {
   if (!s) return;
   const url = new URL(location.href);

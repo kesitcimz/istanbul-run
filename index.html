@@ -7,9 +7,9 @@
     <title>ISTANBUL RUN | KESITCIMZ • V6.0</title>
     <link rel="preload" href="./assets/faces.webp" as="image" />
     <link rel="preload" href="./assets/bogaz.webp" as="image" />
-    <link rel="stylesheet" href="./src/style.css?v=60" />
+    <link rel="stylesheet" href="./src/style.css?v=601" />
     <script defer src="./assets/three.js"></script>
-    <script type="module" src="./src/main.mjs?v=60"></script>
+    <script type="module" src="./src/main.mjs?v=601"></script>
   </head>
   <body>
     <div id="game" role="img" aria-label="İstanbul futbol koşu sahası"></div>
@@ -236,18 +236,128 @@
       <h2 id="red-title">VAR / KIRMIZI KART</h2>
       <p id="red-text">Hakem kırmızı kart gösterdi!</p>
     </section>
-    <section class="overlay" id="over" hidden>
+    <section class="overlay" id="over" hidden aria-label="Maç sonucu">
       <div class="dialog">
-        <div class="eyebrow" id="over-label">MAÇ SONU</div>
-        <h2 id="result">0</h2>
-        <p id="record"></p>
-        <p id="breakdown"></p>
-        <p id="cup-result"></p>
-        <p id="submit-status" role="status"></p>
-        <button id="retry" class="primary">TEKRAR OYNA</button
-        ><button id="share" class="secondary">SKOR KARTI PAYLAŞ · 9:16</button
-        ><button id="challenge" class="secondary">ARKADAŞINA MEYDAN OKU</button
-        ><button id="back" class="secondary">ANA MENÜ</button>
+        <button id="preview" type="button" aria-expanded="false" aria-label="Skor kartını büyüt">
+          <!-- 540 × 960 tasarım, 2 kat çözünürlük. Yalnızca arka plan güvenli alanın dışına taşar. -->
+          <svg id="scoreCard" class="story-card" xmlns="http://www.w3.org/2000/svg"
+               width="1080" height="1920" viewBox="0 0 540 960" role="img"
+               font-family="system-ui, -apple-system, Segoe UI, sans-serif" fill="#f5f7fb" text-anchor="middle">
+            <defs>
+              <linearGradient id="story-bg" x1="33%" y1="0%" x2="67%" y2="100%">
+                <stop stop-color="#111b2b" />
+                <stop offset=".62" stop-color="#090d14" />
+                <stop offset="1" stop-color="#06080d" />
+              </linearGradient>
+              <radialGradient id="story-blue" cx="50%" cy="18%" r="48%">
+                <stop stop-color="#22d3ee" stop-opacity=".24" />
+                <stop offset="1" stop-color="#22d3ee" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="story-gold" cx="82%" cy="76%" r="45%">
+                <stop stop-color="#fbbf24" stop-opacity=".16" />
+                <stop offset="1" stop-color="#fbbf24" stop-opacity="0" />
+              </radialGradient>
+              <pattern id="story-grid" width="44" height="44" patternUnits="userSpaceOnUse">
+                <path d="M0 44V0H44" fill="none" stroke="white" stroke-opacity=".065" stroke-width="2" />
+              </pattern>
+            </defs>
+            <rect width="540" height="960" fill="url(#story-bg)" />
+            <rect width="540" height="960" fill="url(#story-gold)" />
+            <rect width="540" height="960" fill="url(#story-blue)" />
+            <rect width="540" height="960" fill="url(#story-grid)" />
+            <g id="story-content">
+              <g font-size="13" font-weight="700">
+                <rect x="39" y="133" width="136" height="34" rx="17" fill="white" fill-opacity=".07"
+                      stroke="white" stroke-opacity=".14" />
+                <text x="107" y="155" letter-spacing="1.8">KESİTCİMZ</text>
+                <g id="cardTest" display="none" fill="#fbbf24">
+                  <rect x="197" y="133" width="146" height="34" rx="17" fill-opacity=".10"
+                        stroke="#fbbf24" stroke-opacity=".55" />
+                  <text x="270" y="155" letter-spacing="1">TEST KOŞUSU</text>
+                </g>
+                <text x="502" y="155" fill="#b8cbe2" text-anchor="end" letter-spacing="2.6">V6.0</text>
+              </g>
+              <text id="cardRoute" x="270" y="220" font-size="14" font-weight="750"
+                    letter-spacing="1.6" fill="#22d3ee"></text>
+              <text x="270" y="273" font-size="44" font-weight="900" letter-spacing=".6">ISTANBUL RUN</text>
+              <g stroke="#67e8f9" fill="none" opacity=".26" aria-hidden="true">
+                <path d="M0 352Q42 348 84 302Q270 430 456 302Q498 348 540 352M0 368H540" stroke-width="2" />
+                <path d="M84 296V382M456 296V382M0 371H540" stroke-width="4" />
+                <path d="M21 348V368M42 337V368M63 322V368M105 316V368M126 328V368M147 338V368
+                         M168 347V368M189 354V368M210 359V368M231 363V368M252 365V368M288 365V368
+                         M309 363V368M330 359V368M351 354V368M372 347V368M393 338V368M414 328V368
+                         M435 316V368M477 322V368M498 337V368M519 348V368" />
+              </g>
+              <rect id="player-pill" y="294" height="42" rx="14" fill="#101927" fill-opacity=".9"
+                    stroke="white" stroke-opacity=".16" />
+              <text id="player-line" x="270" y="321" font-size="16" font-weight="700">
+                <tspan id="cardPlayer"></tspan><tspan dx="8" fill="#22d3ee">•</tspan><tspan id="cardTeam" dx="8"></tspan>
+              </text>
+              <rect x="38" y="396" width="464" height="306" rx="26" fill="#101927" fill-opacity=".86"
+                    stroke="white" stroke-opacity=".16" />
+              <text x="270" y="437" font-size="13" fill="#afc1d7" letter-spacing="2.4">TOPLAM SKOR</text>
+              <text x="270" y="518" id="cardScore" font-size="84" font-weight="900"
+                    letter-spacing="-1.7" fill="#fbbf24"></text>
+              <g fill="white" fill-opacity=".045" stroke="white" stroke-opacity=".09">
+                <rect x="64" y="542" width="129" height="72" rx="16" />
+                <rect x="205.5" y="542" width="129" height="72" rx="16" />
+                <rect x="347" y="542" width="129" height="72" rx="16" />
+              </g>
+              <g font-size="12" font-weight="600" letter-spacing="1.5" fill="#afc1d7">
+                <text x="128.5" y="568">MESAFE</text>
+                <text x="270" y="568">GOL</text>
+                <text x="411.5" y="568">TOP</text>
+              </g>
+              <g font-size="22" font-weight="800">
+                <text id="cardDistance" x="128.5" y="597"></text>
+                <text id="cardGoals" x="270" y="597"></text>
+                <text id="cardBalls" x="411.5" y="597"></text>
+              </g>
+              <g id="cardDecision">
+                <rect x="64" y="630" width="412" height="44" rx="14" fill-opacity=".12"
+                      stroke="currentColor" stroke-opacity=".38" />
+                <text id="cardReason" x="80" y="657" text-anchor="start" font-size="14"
+                      font-weight="600" fill="#f5f7fb"></text>
+                <text id="cardCard" x="460" y="657" text-anchor="end" font-size="13.5"
+                      font-weight="800" letter-spacing=".65" fill="currentColor"></text>
+              </g>
+              <text id="cardHook" x="270" y="776" font-size="17" font-weight="750"></text>
+              <text x="270" y="805" font-size="13.5" fill="#afc1d7" letter-spacing=".65">kesitcimz.github.io/istanbul-run</text>
+            </g>
+          </svg>
+          <span class="zoom" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
+              <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" />
+            </svg>
+            <i class="icon-x"></i>
+          </span>
+        </button>
+        <div class="match-controls">
+          <div class="match-summary">
+            <div class="eyebrow" id="over-label">MAÇ SONU</div>
+            <h2 id="result"></h2>
+            <p id="record"></p>
+          </div>
+          <div class="match-detail">
+            <p id="breakdown"></p>
+            <p id="cup-result"></p>
+            <p id="submit-status" role="status"></p>
+          </div>
+          <button id="retry" class="primary">TEKRAR OYNA</button>
+          <div class="story-actions">
+            <button id="share" class="secondary" aria-label="Skor kartını paylaş" hidden><i class="icon-share-2"></i>PAYLAŞ</button>
+            <button id="download" class="secondary" disabled>
+              <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor"
+                   stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+              </svg>
+              <span>PNG İNDİR</span>
+            </button>
+          </div>
+          <p id="card-status" role="status"></p>
+          <button id="challenge" class="secondary">ARKADAŞINA MEYDAN OKU</button>
+          <button id="back" class="secondary">ANA MENÜ</button>
+        </div>
       </div>
     </section>
     <noscript>Oyunu oynamak için JavaScript etkin olmalı.</noscript>

@@ -1547,8 +1547,157 @@ select {
 .red-card p {
   margin: 0;
 }
+#over {
+  grid-template-columns: minmax(0, 1fr);
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: #020817cc;
+}
 #over .dialog {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  max-width: 760px;
+  gap: 26px;
+  align-items: center;
   border-top: 4px solid var(--team);
+}
+#preview {
+  position: relative;
+  border-radius: 5.2% / 2.93%;
+  box-shadow: 0 10px 30px #0004, 0 0 0 1px #ffffff29;
+  overflow: hidden;
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  min-width: 0;
+  cursor: zoom-in;
+}
+#preview:hover {
+  filter: none;
+}
+.story-card {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.zoom {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #041426ad;
+  border: 1px solid var(--line);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.zoom i,
+#card-status:empty,
+#over.expanded .zoom svg,
+#over.expanded .match-controls > :not(.story-actions, #card-status) {
+  display: none;
+}
+.match-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+#result {
+  font: clamp(38px, 5.4vw, 56px)/1 Run;
+  margin: 10px 0;
+}
+.match-detail {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  font-size: .9rem;
+  line-height: 1.4;
+}
+#submit-status,
+#card-status {
+  color: var(--muted);
+  font-size: .82rem;
+}
+.story-actions {
+  display: flex;
+  gap: 8px;
+}
+.story-actions button {
+  flex: 1;
+  font-size: .88rem;
+  gap: 7px;
+  padding-inline: 6px;
+  background: #103041;
+  color: #83edff;
+  border-color: #22d3ee52;
+}
+@media (max-width: 680px) {
+  #over .dialog {
+    max-width: 450px;
+    padding: clamp(14px, 4vw, 20px);
+    grid-template-columns: minmax(0, 1fr) 30%;
+    gap: 9px;
+  }
+  .match-controls {
+    display: contents;
+  }
+  #preview {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #over .match-controls > :not(.match-summary) {
+    grid-column: 1 / -1;
+  }
+  #result {
+    font-size: clamp(29px, 8.6vw, 40px);
+  }
+  #record, .match-detail {
+    font-size: .83rem;
+    line-height: 1.35;
+  }
+  .match-detail {
+    padding-top: 12px;
+  }
+  .match-detail p {
+    margin-bottom: 4px;
+  }
+  #over .secondary {
+    font-size: .83rem;
+  }
+}
+#over.expanded .dialog {
+  display: flex;
+  gap: 12px;
+  max-width: min(100%, 540px, calc((100dvh - 110px) * .5625));
+  background: none;
+  padding: 0;
+  border: 0;
+}
+#over.expanded #preview {
+  cursor: zoom-out;
+}
+#over.expanded .zoom i {
+  display: inline-flex;
+}
+#over.expanded .match-controls,
+#over.expanded .story-actions {
+  width: 100%;
+}
+@media (orientation: landscape) and (max-height: 570px) {
+  #over.expanded .dialog {
+    max-width: min(100%, 500px);
+    flex-direction: row;
+  }
+  #over.expanded .match-controls {
+    display: flex;
+  }
+  #over.expanded #preview {
+    width: min(49%, calc((100dvh - 36px) * .5625));
+    flex-shrink: 0;
+  }
+  #over.expanded .story-actions {
+    flex-direction: column;
+  }
 }
 @media (max-width: 710px) and (orientation: portrait), (max-width: 555px) {
   .cup-link {

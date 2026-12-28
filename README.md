@@ -22,7 +22,15 @@ Three.js ile animasyonlu futbolcular, gölgeler, çim, tribünler, dalgalanan ba
 - Zıplamak için yukarı kaydır veya ↑, W ya da boşluk tuşuna bas.
 - Rakibe yaklaşınca dokun, ÇALIM düğmesini kullan veya E'ye bas. 90+4'te şut ibresi yeşile gelince aynı tuşla vur.
 - İlk isabette sarı, ikincide kırmızı kart görürsün. VAR bir isabeti engeller. Mıknatıs ve turbo da toplayabilirsin.
-- Görevlerle futbol topu kazan, gardıropta yeni formalar ve kramponlar aç. Maç sonunda 1080×1920 PNG hikâye kartını paylaşabilir veya bağlantıyla arkadaşına meydan okuyabilirsin.
+- Görevlerle futbol topu kazan, gardıropta yeni formalar ve kramponlar aç. Maç sonunda bağlantıyla arkadaşına meydan okuyabilirsin.
+
+## Maç sonu kartı
+
+Kartı büyütmek için önizlemeye dokun. **PNG İNDİR** ile 1080×1920 hikâye kartını kaydet. Dosya paylaşımını destekleyen cihazlarda **PAYLAŞ** ile aynı PNG'yi paylaşabilirsin. Kart cihazda hazırlanır ve çevrimdışı da çalışır.
+
+- Kartta koşuyu bitirdiğin rota ve kupa etabı, toplam skor, mesafe, gol ve topladığın toplar yer alır. Kupa ödülü top sayısına eklenmez.
+- Boş ad, Misafir ve gemini-test için **TEST KOŞUSU** rozeti görünür. Rozet sıralama kurallarını değiştirmez.
+- Hikâye arayüzü için üstte 264, altta 288 piksel yalnızca arka plana ayrılır.
 
 ## Skorlar
 
