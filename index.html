@@ -1,222 +1,60 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>ISTANBUL RUN | KESITCIMZ</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif;overflow:hidden}
-canvas{display:block;width:100vw;height:100dvh;touch-action:none}
-.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(150deg,#090909ed,#350000ed);padding:25px;text-align:center;overflow:auto}
-h1{font-size:48px;font-style:italic;margin:10px 0;color:#ff3434;text-shadow:0 0 25px #ff0000}
-h3{letter-spacing:5px}
-input,select,button{width:100%;max-width:340px;padding:15px;margin:7px;border-radius:12px;border:1px solid #555;font-size:17px;color:white;background:#202020}
-button{background:#e50914;border:none;font-weight:bold;cursor:pointer}
-#hud{position:fixed;top:15px;left:15px;right:15px;display:flex;justify-content:space-between;font-weight:bold;pointer-events:none;text-shadow:0 2px 4px black}
-.hidden{display:none!important}
-small{color:#bbb;margin-top:15px}
-#menu{background:linear-gradient(145deg,#071b35e8,#162d48c9,#630b17e8)}h1{color:#fff3c7;text-shadow:0 4px 0 #b84b21,0 8px 24px #000;font-weight:1000}button{background:linear-gradient(180deg,#ffb23d,#e65322);box-shadow:0 5px 0 #8b301b;color:#fff}#hud span{background:#122238c9;border:1px solid #ffffff44;border-radius:16px;padding:10px 15px}input,select{background:#172c45;border-color:#ffffff44}#menu{justify-content:flex-start;padding:12px 18px 22px;background:linear-gradient(180deg,#09233ce0,#102c43d9,#071626f5)}#menu h3{margin:5px;font-size:13px}#menu h1{font-size:clamp(28px,6vh,46px);line-height:.95;margin:8px}#menu p{margin:4px;font-size:13px}#menu input{padding:10px;margin:5px}.picker{display:flex;align-items:center;gap:12px;touch-action:pan-y}.picker button{width:44px;height:48px;padding:0;margin:0;font-size:24px}#portrait{width:145px;height:150px;border-radius:24px;overflow:hidden;background:radial-gradient(ellipse,#a4d9e7,#294c6c);border:2px solid #ffffff55}#portrait svg{width:100%;height:100%}#teamLabel,#dots{font-size:12px;color:#c3d9e8;margin:3px}#ranking{width:100%;max-width:340px;background:#071a2bba;border:1px solid #ffffff33;border-radius:14px;padding:8px 12px;text-align:left;font-size:13px}#ranking small{display:block;margin:3px 0;font-size:10px}.rankrow{display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid #ffffff18}#start{margin:9px 0;padding:12px}#menu>small{margin:3px}#menu{background:linear-gradient(160deg,#080b10e8,#141b25a8,#080b10f5);background-image:repeating-linear-gradient(135deg,#ffffff05 0 2px,transparent 2px 6px),linear-gradient(160deg,#080b10e8,#141b25a8,#080b10f5)}#menu h1{color:#fff;text-shadow:0 3px 0 #b92b35,0 8px 25px #000}#portrait{background:radial-gradient(ellipse at 50% 80%,#71865c,#172331 65%,#0a0e15);border:2px solid #e9c14e;box-shadow:0 0 24px #e9c14e33}button{background:linear-gradient(180deg,#e43b43,#a51224);box-shadow:0 4px 0 #650e19}#ranking{border-color:#e9c14e55;background:#111821e8}#hud span{border-color:#e9c14e88;background:#101820df}#menu h1{color:var(--team,#fff)}#portrait,#ranking,#hud span{border-color:var(--team,#f5d329)}#start,.picker button{background:linear-gradient(135deg,var(--team2,#172d68),#10151d);border:1px solid var(--team,#f5d329);box-shadow:0 3px 0 var(--team,#f5d329)}#teamLabel{color:var(--team,#fff)}</style>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script></head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111b20">
+<title>ISTANBUL RUN | KESITCIMZ • V5.0</title>
+<link rel="stylesheet" href="src/style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script type="module" src="src/main.mjs"></script>
+</head>
 <body>
-<canvas id="game"></canvas>
-<div id="hud" class="hidden">
-<span id="score">SKOR: 0</span>
-<span id="coins">⚽ 0</span>
-</div>
-<div id="menu" class="screen">
-<h3>KESITCIMZ</h3>
-<h1>ISTANBUL<br>RUN <span style="font-size:.42em;display:block;letter-spacing:4px;color:#f5cb4c">DERBİ EDITION</span></h1>
-<p>Boğaz arenasında rakiplerini geç!</p>
-<input id="username" maxlength="20" placeholder="Kullanıcı adın">
-<div class="picker"><button id="prev" aria-label="Önceki">❮</button><div id="portrait"></div><button id="next" aria-label="Sonraki">❯</button></div><strong id="playerLabel"></strong><div id="teamLabel"></div><div id="dots"></div><section id="ranking"><b>🏆 SKOR TABLOSU</b><small>Bu cihazdaki en iyi skorlar</small><div id="rankRows"></div></section>
-<button id="start">OYUNA BAŞLA</button>
-<small>Sağa sola kaydır • Yukarı kaydır ve zıpla</small>
-</div>
-<div id="over" class="screen hidden">
-<h1>OYUN BİTTİ</h1>
-<h2 id="result"></h2>
-<p id="record"></p>
-<button id="retry">TEKRAR OYNA</button>
-<button id="share">SKORU PAYLAŞ</button>
-<button id="back">ANA MENÜ</button>
-</div>
-<script>
-const $=id=>document.getElementById(id);
-const canvas=$("game"),ctx=canvas.getContext("2d");
-let W,H,lane=0,visualLane=0,jump=0,velocity=0;
-let running=false,score=0,coins=0,speed=0;
-let objects=[],spawn=0,last=0,character=0;
-let playerName="",best=0;
-try{best=Number(localStorage.getItem("istanbulBest"))||0}catch(e){}
-
-function resize(){
- W=canvas.width=innerWidth;
- H=canvas.height=innerHeight;
-}
-addEventListener("resize",resize);
-resize();
-
-function rect(x,y,w,h,color){
- ctx.fillStyle=color;
- ctx.fillRect(x,y,w,h);
-}
-function poly(points,color){
- ctx.fillStyle=color;
- ctx.beginPath();
- points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));
- ctx.closePath();ctx.fill();
-}
-function circle(x,y,r,color){
- ctx.fillStyle=color;
- ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
-}
-function project(l,z){
- const p=1-z;
- return {x:W/2+l*W*.28*p,y:H*.29+H*.61*p*p,s:p};
-}
-function grad(x,y,x2,y2,colors){const g=ctx.createLinearGradient(x,y,x2,y2);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
-function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)));ctx.fill()}
-function ellipse(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
-let distance=0;
-function background(){
-const h=H*.29;rect(0,0,W,H,grad(0,0,0,h,["#2989c9","#a8e0f2","#fff0cb"]));circle(W*.78,h*.27,h*.15,"#fff3bf");
-rect(0,h*.56,W,h*.6,grad(0,h*.56,0,h*1.16,["#65c8d5","#177b9d"]));
-for(let i=0;i<45;i++){let x=(i*173%997)/997*W,y=h*(.58+(i*19%43)/100);rect(x,y,W*.025,1,"#c7f7e9aa")}
-for(let i=0;i<22;i++){let x=i*W/22,y=h*(.57-(i*17%21)/100),w=W*.05;rect(x,y,w,h*.57-y,["#b6a69a","#d6b89b","#e2cdb4"][i%3]);poly([[x,y],[x+w*.5,y-h*.045],[x+w,y]],"#9d6b5d")}
-ctx.strokeStyle="#e5e9e5";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,h*.51);ctx.lineTo(W,h*.51);ctx.stroke();for(let x of [W*.19,W*.76]){rect(x,h*.09,W*.012,h*.45,"#f1e6d4");rect(x+W*.035,h*.09,W*.012,h*.45,"#dce5e6");rect(x,h*.19,W*.047,h*.025,"#e6e5dd")}ctx.beginPath();ctx.moveTo(0,h*.51);ctx.quadraticCurveTo(W*.12,h*.52,W*.21,h*.1);ctx.quadraticCurveTo(W*.5,h*.87,W*.78,h*.1);ctx.quadraticCurveTo(W*.9,h*.51,W,h*.51);ctx.stroke();
-poly([[W*.47,h],[W*.53,h],[W*1.25,H],[-W*.25,H]],grad(0,h,0,H,["#d5c8b1","#a89b88","#817b72"]));
-for(let i=0;i<36;i++){let z=1-((i/36+distance)%1),p=project(0,z),s=p.s;let width=W*.49*s;rect(p.x-width,p.y,width*2,Math.max(.5,s*2),"#655f574d");for(let j=-3;j<=3;j++){let xx=p.x+(j+(i%2)*.5)*W*.14*s;rect(xx,p.y,Math.max(.6,s*1.5),Math.max(1,s*s*H*.04),"#655f573b")}}
-for(let side of [-1,1]){poly([[W*.5+side*W*.027,h],[W*.5+side*W*.04,h],[W*.5+side*W*.68,H],[W*.5+side*W*.56,H]],"#e1d3b8");for(let i=10;i>=0;i--){let z=1-((i/11+distance)%1),p=project(side*1.8,z),s=p.s;if(s<.025)continue;let w=W*.16*s,hh=H*.31*s;if(side<0){rect(p.x-w*.5,p.y-hh,w,hh,grad(p.x-w*.5,0,p.x+w*.5,0,["#a9795f","#f0c99a","#b98c70"]));for(let j=0;j<3;j++)for(let k=0;k<2;k++){rounded(p.x-w*.36+k*w*.42,p.y-hh*.87+j*hh*.24,w*.25,hh*.15,2,"#34576a");rect(p.x-w*.38+k*w*.42,p.y-hh*.71+j*hh*.24,w*.29,hh*.025,"#f8dfbb")}poly([[p.x-w*.58,p.y-hh*.24],[p.x+w*.58,p.y-hh*.24],[p.x+w*.72,p.y-hh*.1],[p.x-w*.72,p.y-hh*.1]],"#b83f37")}else{rect(p.x-w*.5,p.y-hh*.5,w*.12,hh*.5,"#665446");ellipse(p.x,p.y-hh*.65,w*.75,hh*.32,"#245c43");ellipse(p.x-w*.2,p.y-hh*.76,w*.55,hh*.23,"#4a9559");ellipse(p.x+w*.25,p.y-hh*.63,w*.45,hh*.2,"#387c4d");rect(p.x-w*.8,p.y-hh*.1,w*1.6,hh*.05,"#e8e0cf")}}}
-}
-function train(o){const p=project(o.l,o.z),w=W*.21*p.s,h=H*.105*p.s;if(w<1||h<1)return;let x=p.x-w/2,y=p.y-h;ellipse(p.x,p.y,w*.7,h*.13,"#302c2855");if(o.name==="crate"){poly([[x,y],[x+w*.2,y-h*.2],[x+w*1.2,y-h*.2],[x+w,y]],"#d7a66c");poly([[x+w,y],[x+w*1.2,y-h*.2],[x+w*1.2,p.y-h*.2],[x+w,p.y]],"#80532e");rounded(x,y,w,h,2,grad(x,y,x+w,y,["#a56b3d","#d7a66c","#a56b3d"]));for(let i=1;i<4;i++)rect(x+w*i/4,y,w*.018,h,"#80532e");poly([[x,y],[x+w*.1,y],[x+w,p.y-h*.1],[x+w,p.y],[x+w*.9,p.y],[x,y+h*.1]],"#8e5b34")}else{rounded(x,y,w,h,w*.05,"#f2e5ce");for(let i=0;i<4;i++)poly([[x+i*w*.25,y],[x+(i+.12)*w*.25,y],[x+(i+.8)*w*.25,p.y],[x+(i+.35)*w*.25,p.y]],"#ed6935");rect(x+w*.08,p.y,w*.14,h*.12,"#41464a");rect(x+w*.78,p.y,w*.14,h*.12,"#41464a")}}
-function drawPlayer(){const p=project(visualLane,0),x=p.x,y=p.y-jump*H*.15-Math.abs(Math.sin(score*.32))*3,s=Math.min(W*.09,43),cs=[["#ffdc27","#132a64"],["#ffdc27","#132a64"],["#ed292c","#ffb900"],["#ed292c","#ffb900"],["#fafafa","#22242a"],["#fafafa","#22242a"]][character],skin=[ "#e5ac83","#855038","#d9a17b","#75452f","#eac09b","#e2ae87"][character],hair=character===3?"#e6c04c":"#30251f",stride=Math.sin(score*.32)*s*.45;
- ellipse(p.x,p.y+4,s*.75,s*.19,"#10182466");ctx.save();ctx.translate(x,y);for(let d of [-1,1]){let k=d*stride;rounded(d*s*.25-s*.17,-s*.91+k,s*.34,s*.56,s*.13,cs[1]);rounded(d*s*.25-s*.12,-s*.43+k,s*.24,s*.34,s*.09,skin);rounded(d*s*.25-s*.2,-s*.16+k,s*.4,s*.19,s*.09,"#f5f5ef")}
- for(let d of [-1,1]){ctx.save();ctx.translate(d*s*.53,-s*1.64);ctx.rotate(d*.2+d*stride/s*.7);rounded(-s*.18,0,s*.36,s*.44,s*.15,cs[0]);rounded(-s*.13,s*.32,s*.26,s*.49,s*.13,skin);ctx.restore()}
- rounded(-s*.58,-s*1.9,s*1.16,s*1.05,s*.2,grad(-s*.6,0,s*.6,0,[cs[1],cs[0],cs[0],cs[1]]));for(let i=0;i<3;i++)rect(-s*.45+i*s*.36,-s*1.83,s*.15,s*.87,cs[1]);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold "+s*.39+"px Arial";ctx.fillText(["20","9","53","45","19","9"][character],0,-s*1.25);rounded(-s*.17,-s*2.02,s*.34,s*.27,s*.1,skin);ellipse(0,-s*2.28,s*.43,s*.49,grad(-s*.43,0,s*.43,0,[skin,"#e7b58c",skin]));ellipse(0,-s*2.48,s*.43,s*.32,hair);for(let d of [-1,1])ellipse(d*s*.42,-s*2.24,s*.09,s*.14,skin);ctx.restore()}
-let audioCtx;try{speechSynthesis.getVoices();speechSynthesis.addEventListener("voiceschanged",()=>speechSynthesis.getVoices())}catch(e){}function tone(f,d=.15,delay=0,type="sine"){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const t=audioCtx.currentTime+delay,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+d)}catch(e){}}let activeAnnouncement=null;
-function unlockSpeech(){try{const s=window.speechSynthesis;s.getVoices();s.resume();const u=new SpeechSynthesisUtterance(" ");u.lang="tr-TR";u.volume=0;activeAnnouncement=u;s.speak(u)}catch(e){}}
-function warning(){tone(1250,.13,0,"triangle");tone(850,.23,.18,"triangle");try{const s=window.speechSynthesis;const u=new SpeechSynthesisUtterance("Hakem kırmızı kart gösterdi!");u.lang="tr-TR";u.rate=1.04;u.pitch=.78;u.volume=1;const voices=s.getVoices().filter(v=>v.lang.toLowerCase().startsWith("tr"));const v=voices.find(v=>/male|erkek|ahmet|mehmet|cem|murat|emir/i.test(v.name))||voices[0];if(v)u.voice=v;activeAnnouncement=u;s.resume();s.speak(u)}catch(e){}}
-function start(){stopCrowd();if(world){world.ref.g.visible=false;world.camera.position.set(0,5,9);world.player.g.rotation.z=0;}unlockSpeech();try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}tone(660,.12);startCrowd();
- playerName=$("username").value.trim()||"Misafir";
- character=selected;distance=0;applyTeam(character);
- score=0;coins=0;speed=.32;lane=0;visualLane=0;
- jump=0;velocity=0;objects=[];spawn=.5;
- $("menu").classList.add("hidden");
- $("over").classList.add("hidden");
- $("hud").classList.remove("hidden");
- running=true;last=performance.now();
- requestAnimationFrame(loop);
-}
-function end(){
- running=false;stopCrowd();redCard3D();tone(2400,.18);tone(3100,.23,.12);
- best=Math.max(best,Math.floor(score));saveRank();
- try{localStorage.setItem("istanbulBest",best)}catch(e){}
- $("result").textContent=playerName+" | Skor: "+Math.floor(score);
- $("record").textContent="Rekor: "+best+" • Top: "+coins;
- warning();const notice=document.createElement("div");notice.textContent="🟥 VAR / KIRMIZI KART";notice.style.cssText="position:fixed;inset:0;display:grid;place-items:start center;padding-top:55px;background:linear-gradient(180deg,#390000bb,transparent 35%,transparent 70%,#39000088);color:white;font:bold 30px Arial;text-align:center;z-index:99;pointer-events:none";document.body.appendChild(notice);setTimeout(()=>{notice.remove();$("over").classList.remove("hidden")},3000);
-}
-function loop(t){
- if(!running)return;
- const dt=Math.min((t-last)/1000,.04);last=t;
- score+=dt*35;distance=(distance+speed*dt)%1;
- speed=Math.min(.85,.32+score*.00012);
- visualLane+=(lane-visualLane)*Math.min(1,dt*15);
- if(jump>0||velocity>0){
- jump+=velocity*dt;velocity-=10*dt;
- if(jump<0){jump=0;velocity=0}
- }
- spawn-=dt;
- if(spawn<=0){
- spawn=Math.max(.65,1.25-score*.00015);
- const l=Math.floor(Math.random()*3)-1;
- objects.push({l,z:1,kind:"train",name:Math.random()<.5?"crate":"barrier"});
- const safe=l===0?(Math.random()<.5?-1:1):0;
- for(let i=0;i<3;i++)
- objects.push({l:safe,z:1+i*.09,kind:"coin"});
- }
- background();
- objects.sort((a,b)=>b.z-a.z);
- for(const o of objects){
- o.z-=speed*dt;
- if(o.z<=.065&&!o.hit){
- o.hit=true;
- if(o.l===lane){
- if(o.kind==="coin"){coins++;tone(1050,.12);tone(1450,.1,.08)}
- else if(jump<.38){end();return}
- }}
- if(o.z<-.08||o.z>1||o.hit)continue;
- if(o.kind==="train")train(o);
- else{
- const p=project(o.l,o.z);
- circle(p.x,p.y-30*p.s,Math.max(1,14*p.s),"#ffcc00");
- circle(p.x,p.y-30*p.s,Math.max(1,8*p.s),"#ffe978");
- }}
- objects=objects.filter(o=>o.z>-.1&&!o.hit);
- drawPlayer();render3D();
- $("score").textContent="SKOR: "+Math.floor(score);
- $("coins").textContent="⚽ "+coins;
- requestAnimationFrame(loop);
-}
-function move(d){lane=Math.max(-1,Math.min(1,lane+d))}
-function leap(){if(jump===0){velocity=4.5;tone(420,.12)}}
-addEventListener("keydown",e=>{
- if(!running)return;
- if(e.key==="ArrowLeft"||e.key==="a")move(-1);
- if(e.key==="ArrowRight"||e.key==="d")move(1);
- if(e.key==="ArrowUp"||e.code==="Space")leap();
- if(e.key.startsWith("Arrow")||e.code==="Space")e.preventDefault();
-});
-let sx=0,sy=0;
-canvas.addEventListener("pointerdown",e=>{
- sx=e.clientX;sy=e.clientY;
- canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener("pointerup",e=>{
- if(!running)return;
- const dx=e.clientX-sx,dy=e.clientY-sy;
- if(Math.abs(dx)>25&&Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1);
- else if(dy<-25)leap();
- else if(Math.abs(dx)<15&&Math.abs(dy)<15)leap();
-});
-$("start").onclick=start;
-$("retry").onclick=start;
-$("back").onclick=()=>{
- $("over").classList.add("hidden");
- $("hud").classList.add("hidden");
- $("menu").classList.remove("hidden");
-};
-$("share").onclick=async()=>{
- const text="ISTANBUL RUN | KESITCIMZ\n"+playerName+" - Skor: "+Math.floor(score)+"\n"+location.href;
- try{
- if(navigator.share)await navigator.share({text});
- else{await navigator.clipboard.writeText(text);alert("Skor kopyalandı!")}
- }catch(e){}
-};
-const names=["Marco Asensio","Romelu Lukaku","Barış Alper Yılmaz","Victor Osimhen","Leandro Trossard","Dušan Vlahović"],teams=["Fenerbahçe","Fenerbahçe","Galatasaray","Galatasaray","Beşiktaş","Beşiktaş"];let selected=0;
-function choose(d){selected=(selected+d+6)%6;applyTeam(selected);let i=selected,skin=["#e7b18b","#875238","#dca47e","#895238","#efc09e","#e3ad87"][i],hair=i===3?"#e8c557":"#30251f",a=["#ffda25","#ffda25","#e62e32","#e62e32","#f3f3ef","#f3f3ef"][i],b=["#152b66","#152b66","#ffb800","#ffb800","#222","#222"][i];$("portrait").innerHTML='<svg viewBox="0 0 150 150"><defs><linearGradient id="face"><stop stop-color="'+skin+'"/><stop offset="1" stop-color="'+skin+'" stop-opacity=".75"/></linearGradient><linearGradient id="shirt"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs><path d="M12 150 Q14 109 51 105 L59 92 H91 L99 105 Q136 109 138 150" fill="url(#shirt)"/><path d="M42 150V110M75 150V111M108 150V110" stroke="'+b+'" stroke-width="13"/><path d="M59 91V108 Q75 123 91 108V91" fill="'+skin+'"/><ellipse cx="40" cy="68" rx="8" ry="13" fill="'+skin+'"/><ellipse cx="110" cy="68" rx="8" ry="13" fill="'+skin+'"/><path d="M43 42 Q43 19 75 19 Q107 19 107 42 L104 80 Q98 104 75 108 Q52 104 46 80Z" fill="url(#face)"/><path d="M43 52 Q34 13 74 12 Q112 11 108 51 L99 36 Q73 43 51 32Z" fill="'+hair+'"/><path d="M53 55Q61 50 69 55M81 55Q89 50 97 55" stroke="#382a25" stroke-width="3" fill="none"/><ellipse cx="61" cy="63" rx="7" ry="4" fill="#fff"/><ellipse cx="89" cy="63" rx="7" ry="4" fill="#fff"/><circle cx="62" cy="63" r="3" fill="#392c23"/><circle cx="88" cy="63" r="3" fill="#392c23"/><path d="M75 62L70 78Q75 81 81 78" stroke="#754c3c" stroke-width="2" fill="none"/><path d="M64 89Q75 94 86 89" stroke="#713d37" stroke-width="2.5" fill="none"/>'+(i===3?'<path d="M45 59L70 54L80 54L105 59L101 76L80 74L75 68L70 74L49 76Z" fill="#222"/><ellipse cx="61" cy="64" rx="8" ry="5" fill="#bca48b"/><ellipse cx="89" cy="64" rx="8" ry="5" fill="#bca48b"/>':'')+'</svg>';$("playerLabel").textContent=names[i];$("teamLabel").textContent=teams[i];$("dots").textContent=names.map((_,j)=>j===i?"●":"○").join("  ")}
-$("prev").onclick=()=>choose(-1);$("next").onclick=()=>choose(1);let px=0;$("portrait").addEventListener("touchstart",e=>px=e.touches[0].clientX,{passive:true});$("portrait").addEventListener("touchend",e=>{let d=e.changedTouches[0].clientX-px;if(Math.abs(d)>25)choose(d<0?1:-1)},{passive:true});
-function ranks(){try{return JSON.parse(localStorage.getItem("istanbulRanksV3")||"[]")}catch(e){return []}}
-function showRanks(){const el=$("rankRows");el.replaceChildren();const rows=ranks();if(!rows.length){el.textContent="Henüz skor yok. İlk rekoru sen kır!";return}rows.slice(0,5).forEach((r,i)=>{let row=document.createElement("div");row.className="rankrow";let n=document.createElement("span"),v=document.createElement("b");n.textContent=(i+1)+". "+r.name;v.textContent=r.score;row.append(n,v);el.append(row)})}
-function saveRank(){let rows=ranks(),n=rows.find(x=>x.name===playerName);if(n)n.score=Math.max(n.score,Math.floor(score));else rows.push({name:playerName,score:Math.floor(score)});rows.sort((a,b)=>b.score-a.score);try{localStorage.setItem("istanbulRanksV3",JSON.stringify(rows.slice(0,30)))}catch(e){}showRanks()}
- 
-let world=null;
-function init3D(){if(!window.THREE)return;try{
-const T=THREE, renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText="position:fixed;inset:0;pointer-events:none";document.body.insertBefore(renderer.domElement,canvas);canvas.style.position="relative";canvas.style.opacity="0";const scene=new T.Scene();scene.background=new T.Color(0x91c9ed);scene.fog=new T.Fog(0x91c9ed,35,130);const camera=new T.PerspectiveCamera(58,innerWidth/innerHeight,.1,200);camera.position.set(0,5,9);camera.lookAt(0,1,-12);scene.add(new T.HemisphereLight(0xfff2dc,0x526d83,2.4));const sun=new T.DirectionalLight(0xffe0b1,2.5);sun.position.set(-8,15,5);scene.add(sun);
-const mat=(color)=>new T.MeshStandardMaterial({color,roughness:.75});const box=(w,h,d,color,x,y,z,parent=scene)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);parent.add(m);return m};const ball=(radius,color,x,y,z,parent)=>{const m=new T.Mesh(new T.SphereGeometry(radius,16,12),mat(color));m.position.set(x,y,z);parent.add(m);return m};
-box(12,.2,240,0x28743b,0,-.15,-100);box(65,.2,240,0x208ca9,39,-.3,-100);box(40,.2,240,0xc8b49b,-26,-.2,-100);
-const tiles=[];for(let i=0;i<36;i++){const g=new T.Group();scene.add(g);g.position.z=-i*4;box(12,.015,4,i%2?0x39874a:0x307b40,0,.01,0,g);for(let x of [-5.8,-1.5,1.5,5.8])box(.07,.025,4,0xf5f0dc,x,.03,0,g);box(2.8,.8,.12,0x171c26,-6,.5,0,g);const trim=box(2.6,.12,.14,0xf3bd35,-6,.8,0,g);trim.userData.teamTrim=true;box(.15,.9,.15,0xe1e1d5,6,.45,0,g);box(.12,.12,4,0xe1e1d5,6,.9,0,g);if(i%2===0){box(4,4+i%3,3.8,[0xc89a77,0xe5c6a0,0xa9b4b4][i%3],-9,2+i%3/2,0,g);for(let j=0;j<3;j++)box(.65,.8,.08,0x32576c,-7.9+j*.9,2,1.94,g);box(4.3,.2,4,0x8b4938,-9,4+i%3,0,g)}tiles.push(g)}
-for(let x of [13,30]){box(.8,15,.8,0xd9d8d0,x,7,-75);box(.8,15,.8,0xd9d8d0,x+4,7,-75);box(4,.5,.6,0xd9d8d0,x+2,12,-75)}box(50,.4,4,0xb8bfc1,24,6,-75);
-function human(ref=false){let g=new T.Group();scene.add(g);let shirt=box(.85,1,.48,ref?0x20252b:0xffd323,0,1.45,0,g);ball(.34,0xc58e67,0,2.25,0,g);ball(.35,0x30251e,0,2.39,0,g);let legs=[],arms=[];for(let d of [-1,1]){let l=new T.Group();l.position.set(d*.23,1,0);g.add(l);box(.3,.65,.32,0x202b4d,0,-.3,0,l);box(.24,.25,.45,0xf6f6f6,0,-.76,.06,l);legs.push(l);let a=new T.Group();a.position.set(d*.55,1.8,0);g.add(a);box(.23,.7,.24,0xc58e67,0,-.3,0,a);arms.push(a)}return {g,shirt,legs,arms}}
-const player=human(),ref=human(true);const stripes=[];for(let i=0;i<3;i++)stripes.push(box(.12,.9,.025,0x182b63,-.27+i*.27,1.45,.25,player.g));player.stripes=stripes;for(let side of [-1,1]){box(.22,9,.22,0x777e87,side*8,4.5,-22);box(3,.65,.3,0xe5edf4,side*8,9,-22);const lamp=new T.PointLight(0xdceaff,65,30);lamp.position.set(side*8,8,-22);scene.add(lamp)}ref.g.visible=false;const card=box(.32,.46,.045,0xff152c,0,0,0,ref.arms[1]);card.position.y=-.65;const meshes=new Map();let phase=0;world={renderer,scene,camera,player,ref,tiles,meshes,box,ball,T,phase};addEventListener("resize",()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});}catch(e){canvas.style.opacity="1";world=null}}
-function render3D(){if(!world)return;const {T,scene,camera,renderer,player,ref,tiles,meshes,box,ball}=world;const t=score*.13;player.g.position.set(visualLane*3,jump*1.7,0);player.shirt.material.color.set([0xffd323,0xffd323,0xe82b30,0xe82b30,0xeeeeee,0xeeeeee][character]);player.stripes.forEach(m=>m.material.color.set([0x182b63,0x182b63,0xffbc00,0xffbc00,0x171717,0x171717][character]));player.legs.forEach((l,i)=>l.rotation.x=Math.sin(t+i*Math.PI)*.9);player.arms.forEach((l,i)=>l.rotation.x=-Math.sin(t+i*Math.PI)*.7);player.g.rotation.z=(visualLane-lane)*.15;tiles.forEach((g,i)=>{g.position.z=-((i*4-distance*144+144)%144);g.children.forEach(m=>{if(m.userData.teamTrim)m.material.color.set([0xffd323,0xffd323,0xe82b30,0xe82b30,0xffffff,0xffffff][character])})});const alive=new Set(objects);for(const [o,m] of meshes)if(!alive.has(o)||o.hit){scene.remove(m);meshes.delete(o)}for(const o of objects){if(o.hit||o.z>1)continue;let m=meshes.get(o);if(!m){m=new T.Group();scene.add(m);if(o.kind==="coin"){ball(.27,0xffffff,0,.6,0,m);for(let k=0;k<5;k++){let q=k*Math.PI*2/5;ball(.085,0x20242b,Math.cos(q)*.22,.6+Math.sin(q)*.22,.12,m)}}else{for(let d of [-.42,.42]){box(.25,.65,.3,0x20242b,d,.35,0,m);box(.65,.85,.4,0xd83435,d,1.05,0,m);ball(.25,0xc38b65,d,1.72,0,m);ball(.25,0x30251e,d,1.83,0,m)}}meshes.set(o,m)}m.position.set(o.l*3,0,-o.z*65);if(o.kind==="coin")m.rotation.y=t}const night=Math.min(1,score/2500);scene.background.setRGB(.57-night*.48,.79-night*.64,.93-night*.65);scene.fog.color.copy(scene.background);camera.position.x=visualLane*.45;camera.lookAt(visualLane*.35,1,-12);renderer.render(scene,camera)}
-function redCard3D(){if(!world)return;const {ref,player,camera,renderer,scene}=world;ref.g.visible=true;ref.g.position.set(player.g.position.x+1.1,0,1);ref.arms[1].rotation.z=-2.7;player.g.rotation.z=.45;let start=performance.now();function shot(now){let p=Math.min(1,(now-start)/1600);camera.position.set(player.g.position.x+4*Math.sin(p*1.5),3,6-3*p);camera.lookAt(player.g.position.x+.5,1.5,0);renderer.render(scene,camera);if(p<1&&!running)requestAnimationFrame(shot)}requestAnimationFrame(shot)}
-let crowd=null;
-function stopCrowd(){if(!crowd)return;try{crowd.source.stop();crowd.lfo.stop();crowd.gain.disconnect()}catch(e){}crowd=null}
-function startCrowd(){try{if(!audioCtx)return;const a=audioCtx,b=a.createBuffer(1,a.sampleRate*4,a.sampleRate),d=b.getChannelData(0);let v=0;for(let i=0;i<d.length;i++){v=.96*v+.04*(Math.random()*2-1);d[i]=v*3}const source=a.createBufferSource();source.buffer=b;source.loop=true;const filter=a.createBiquadFilter();filter.type="bandpass";filter.frequency.value=650;filter.Q.value=.45;const gain=a.createGain();gain.gain.value=.23;const lfo=a.createOscillator(),depth=a.createGain();lfo.frequency.value=.32;depth.gain.value=.09;lfo.connect(depth);depth.connect(gain.gain);source.connect(filter);filter.connect(gain);gain.connect(a.destination);source.start();lfo.start();crowd={source,lfo,gain}}catch(e){}}
-function applyTeam(i){const a=["#f5d329","#f5d329","#e63239","#e63239","#f4f4f4","#f4f4f4"][i],b=["#172d68","#172d68","#e6a500","#e6a500","#333333","#333333"][i];document.documentElement.style.setProperty("--team",a);document.documentElement.style.setProperty("--team2",b)}
-choose(0);showRanks();background();init3D();render3D();
-</script>
+<canvas id="game" aria-label="İstanbul futbol koşu sahası"></canvas>
+<main id="menu" class="menu">
+  <header class="brand"><span>KESITCIMZ</span><span class="version">V5.0</span></header>
+  <section class="hero">
+    <div class="hero-info">
+      <div class="eyebrow">DERBİ DEVRİMİ</div>
+      <h1>ISTANBUL<br><em>RUN.</em></h1>
+      <p>Boğaz'dan stadyuma. Takımın için koş.</p>
+      <label for="username">Oyuncu adı</label><input id="username" maxlength="20" autocomplete="nickname" placeholder="Misafir">
+      <div class="menu-actions"><button id="start" class="primary">⚽ KOŞUYA BAŞLA</button><button id="online" class="secondary">🏆 ÇEVRİMİÇİ LİG</button></div>
+      <p id="network" class="hint" role="status">Yerel koşu • Çevrimdışı oynanabilir</p>
+    </div>
+    <div class="showcase">
+      <div class="player-stage"><canvas id="portrait" aria-label="Seçilen futbolcunun temsili 3D vitrini"></canvas><div id="player-number" class="player-number">20</div><div class="stage-tag">FUTBOLCU SEÇ</div></div>
+      <div class="picker"><button id="prev" aria-label="Önceki futbolcu">‹</button><div><strong id="player-name"></strong><div id="team-name"></div><div id="dots"></div></div><button id="next" aria-label="Sonraki futbolcu">›</button></div>
+    </div>
+  </section>
+  <nav class="tabbar" aria-label="Oyun menüsü"><button data-tab="league" class="active">🏆 Sıralama</button><button data-tab="missions">🎯 Görevler</button><button data-tab="shop">👕 Gardırop</button><button data-tab="settings">⚙ Ayarlar</button></nav>
+  <section class="panel" id="league">
+    <div class="panel-head"><h2>Derbi tablosu</h2><span id="wallet"></span></div>
+    <p class="hint" id="league-label">Bu cihazdaki haftalık takım puanları</p>
+    <div id="teams"></div>
+    <h3>Kişisel rekorlar · Bu cihaz</h3><div id="ranks"></div>
+    <div id="global" hidden><h3>Çevrimiçi haftalık lig</h3><div id="global-ranks"></div></div>
+  </section>
+  <section class="panel" id="missions" hidden><h2>Günlük görevler</h2><p class="hint">Görevleri tamamla, toplarla ödül kazan.</p><div id="mission-list"></div></section>
+  <section class="panel" id="shop" hidden><h2>Gardırop</h2><p id="shop-wallet" class="hint"></p><div id="shop-list"></div></section>
+  <section class="panel" id="settings" hidden><h2>Ayarlar</h2>
+    <label for="quality">Grafik kalitesi</label><select id="quality"><option value="low">Düşük</option><option value="medium">Orta</option><option value="high">Yüksek</option></select>
+    <label class="switch"><input id="sound" type="checkbox" checked> Tribün ve efektler</label><label class="switch"><input id="commentary" type="checkbox" checked> Türkçe spiker</label>
+    <label for="map">Başlangıç rotası</label><select id="map"><option value="0">Boğaz</option><option value="1">Köprü</option><option value="2">Gece arenası</option></select>
+    <p class="hint" id="renderer-info"></p>
+  </section>
+  <footer>Kaydır: şerit değiştir / zıpla • Dokun: çalım veya şut • Klavye: ← → ↑, E</footer>
+</main>
+<section id="hud" hidden aria-label="Oyun bilgileri">
+  <div class="hud-top"><div class="hud-block"><small>SKOR</small><b id="score">0</b></div><div class="hud-block"><small>MESAFE</small><b id="distance">0 m</b></div><div class="hud-block"><small>⚽ TOP</small><b id="coins">0</b></div><button id="pause" aria-label="Duraklat">II</button></div>
+  <div class="hud-bottom"><span id="cards">🟩 Kart yok</span><span id="combo">x1</span><span id="power"></span></div>
+  <div id="location" class="location"></div><div id="toast" role="status"></div>
+  <div id="shot" hidden><b>90+4 • GOL ŞANSI</b><div class="shot-track"><div class="shot-zone"></div><div id="shot-needle"></div></div><span>Yeşil alanda ŞUT!</span></div>
+  <div class="controls"><button id="left" aria-label="Sol">←</button><button id="jump" aria-label="Zıpla">↑</button><button id="right" aria-label="Sağ">→</button><button id="action">ÇALIM</button></div>
+</section>
+<section class="overlay" id="paused" hidden><div class="dialog"><h2>Oyun duraklatıldı</h2><button id="resume" class="primary">DEVAM ET</button><button id="quit" class="secondary">ANA MENÜ</button></div></section>
+<section id="red" class="red-card" hidden><span id="red-icon">🟥</span><h2 id="red-title">VAR / KIRMIZI KART</h2><p id="red-text">Hakem kırmızı kart gösterdi!</p></section>
+<section class="overlay" id="over" hidden><div class="dialog"><div class="eyebrow" id="over-label">MAÇ SONU</div><h2 id="result">0</h2><p id="record"></p><p id="breakdown"></p><p id="submit-status" role="status"></p><button id="retry" class="primary">TEKRAR OYNA</button><button id="share" class="secondary">SKOR KARTI PAYLAŞ · 9:16</button><button id="challenge" class="secondary">ARKADAŞINA MEYDAN OKU</button><button id="back" class="secondary">ANA MENÜ</button></div></section>
+<noscript>Oyunu oynamak için JavaScript etkin olmalı.</noscript>
 </body>
 </html>
