@@ -2,6 +2,7 @@ import {
   createRun,
   step,
   PLAYERS,
+  SPECIALS,
   TEAMS,
   MAPS,
   route,
@@ -12,7 +13,7 @@ import {
   objective,
   pursuit,
   CUP_DISTANCE
-} from './core.mjs?v=63';
+} from './core.mjs?v=64';
 import {
   loadProfile,
   persist,
@@ -21,15 +22,26 @@ import {
   equip,
   OUTFITS,
   teamName
-} from './profile.mjs?v=63';
-import { missionUI } from './mission-ui.mjs?v=63';
-import { createView } from './render.mjs?v=63';
-import { MatchAudio } from './audio.mjs?v=63';
-import * as cloud from './cloud.mjs?v=60';
+} from './profile.mjs?v=64';
+import { missionUI } from './mission-ui.mjs?v=64';
+import { createView } from './render.mjs?v=64';
+import { MatchAudio } from './audio.mjs?v=64';
+import { broadcast } from './broadcast.mjs?v=64';
+import * as cloud from './cloud.mjs?v=64';
 
-import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=63';
+import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=64';
 
 const $ = (id) => document.getElementById(id);
+const live = broadcast($);
+const strikeTip = 'Engelin önünde zıpla, ilk yarım saniye içinde aşağı kaydır. Temasa 0,30 saniye kala direkten dönen şut 125 puan getirir. Son 0,14 saniyede doksana atarsan 350 puan ve bir gol kazanırsın. Her iki puan da o anki çarpanınla çarpılır.';
+const tips = [
+  strikeTip,
+  'Deprem hazırken engele koş. Engeli yıkıp bonusları üç şeride dağıtırsın. Güç 6 saniyede yenilenir. Turbo sırasında beklemeden engelleri yıkarsın.',
+  'Yorulma göstergesi 9 saniyede dolar. Yarıda ×2, dolunca 4 saniye boyunca ×4 puan kazanırsın. Hız artar, daha yükseğe zıplaman ve çalım ile şutu daha hassas zamanlaman gerekir.',
+  'Maske ilk darbede veya 6 saniye sonra çatlar. 3 saniye boyunca en yüksek hızla koşar, ×4 puan kazanırsın. Şeridi biraz erken değiştir. Bu sırada maske seni korumaz. 12 saniye sonra kalkan geri gelir.',
+  strikeTip + ' Turbo aldığında roket sesini dinle.',
+  'Klasik koşu. Topları topla, rakiplere çalım at ve 90+4’te gol ara.'
+];
 const p = loadProfile(),
   audio = new MatchAudio(p.settings);
 p.settings.cloud ??= true;
@@ -83,6 +95,9 @@ function theme() {
   $('player-name').textContent = pl.menu || pl.name.toUpperCase();
   $('team-name').textContent = t.name;
   $('player-number').textContent = pl.number;
+  $('move-name').textContent = SPECIALS[selected] || 'Klasik koşu';
+  $('signature').textContent = pl.name + ' · ' + $('move-name').textContent;
+  $('play-tip').textContent = tips[selected];
 
   $('portrait').setAttribute('aria-label', pl.name + ' • 3D chibi futbolcu');
   [...$('squad').children].forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === selected)));
@@ -372,7 +387,8 @@ async function start() {
   $('entry').removeAttribute('aria-busy');
   for (const el of document.querySelectorAll('#menu button, #username, #over button')) el.disabled = false;
   menuData();
-  s = createRun(activeRun?.seed ?? seed(), { map: p.settings.map });
+  s = createRun(activeRun?.seed ?? seed(), { map: p.settings.map, player: selected });
+  live.start();
   runLog = [];
   queue = [];
   acc = 0;
@@ -389,6 +405,7 @@ async function start() {
   $('toast').textContent = !activeRun && p.settings.cloud ? 'Bağlantı yok · Yerel koşu' : '';
   toastUntil = performance.now() + 2400;
   audio.start(PLAYERS[selected].team);
+  if (s.mask) audio.event({ type: 'mask' });
   audio.speak('Maç başladı!', true);
   updateHUD();
   if (document.hidden) pause();
@@ -398,6 +415,8 @@ function input(a) {
   if (queue.length < 2) queue.push(a);
 }
 function updateHUD() {
+  live.update(s, view.faces(), reduced.matches);
+  audio.pressure(s.goal > 0 && !s.ended);
   missions.track(s, PLAYERS[selected].team);
   $('score').textContent = number(s.score);
   $('distance').textContent = number(s.dist) + ' m';
@@ -486,9 +505,10 @@ function finish(now) {
       '/' +
       objective(s).needed +
       ' gol';
-  $('red-title').textContent = s.reason === 'red' ? 'VAR / KIRMIZI KART' : 'MAÇ SONU';
-  $('red-text').textContent = s.reason === 'red' ? 'Hakem kırmızı kart gösterdi!' : 'Süre doldu!';
+  $('red-title').textContent = s.reason === 'red' ? 'VAR İNCELEMESİ' : 'MAÇ SONU';
+  $('red-text').textContent = s.reason === 'red' ? 'Pozisyon kontrol ediliyor…' : 'Süre doldu!';
   display('red', true);
+  $('over').classList.toggle('after-card', s.reason === 'red');
   $('over-label').textContent = s.reason === 'red' ? 'KIRMIZI KART' : 'MAÇ SONU';
   $('result').textContent = number(s.score) + ' PUAN';
   $('record').textContent = 'Rekor: ' + number(p.best) + ' • ' + number(s.dist) + ' m';
@@ -552,6 +572,11 @@ function loop(now) {
       acc -= 1 / HZ;
       for (const e of s.events) {
         audio.event(e);
+        live.event(e, s.tick);
+        if (e.type === 'strike') {
+          $('toast').textContent = '';
+          continue;
+        }
         if (e.text) {
           $('toast').textContent = e.text;
           toastUntil = now + 1300;
@@ -569,15 +594,17 @@ function loop(now) {
     }
   }
   if (state === 'cinema') {
-    view.draw(s, selected, p.outfit, s.reason === 'red' ? Math.min(1, (now - cinemaStart) / 1400 + 0.01) : 0);
-    if (now - cinemaStart >= 2300) {
+    const age = now - cinemaStart, red = s.reason === 'red';
+    const point = view.draw(s, selected, p.outfit, red ? Math.min(1, (age + 1) / 2200) : 0, reduced.matches);
+    if (red) live.cinema(age, point, reduced.matches, audio);
+    if (age >= (red ? 2490 : 1750)) {
       state = 'over';
       display('red', false);
       display('hud', false);
       display('over', true);
       $('over').scrollTop = 0;
     }
-  } else if (state === 'run') view.draw(s, selected, p.outfit);
+  } else if (state === 'run') view.draw(s, selected, p.outfit, 0, reduced.matches, $('face'));
   requestAnimationFrame(loop);
 }
 $('entry').onsubmit = (e) => {
@@ -589,7 +616,7 @@ $('back').onclick = showMenu;
 $('pause').onclick = pause;
 $('resume').onclick = resume;
 $('quit').onclick = showMenu;
-for (const a of ['left', 'right', 'jump', 'action'])
+for (const a of ['left', 'right', 'jump', 'slide', 'action'])
   $(a).addEventListener('pointerdown', (e) => {
     e.preventDefault();
     input(a);
@@ -601,6 +628,8 @@ const keymap = {
   d: 'right',
   ArrowUp: 'jump',
   w: 'jump',
+  ArrowDown: 'slide',
+  s: 'slide',
   ' ': 'jump',
   e: 'action',
   Enter: 'action'
@@ -639,11 +668,12 @@ canvas.addEventListener('pointerup', (e) => {
   startTouch = null;
   if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy)) input(dx > 0 ? 'right' : 'left');
   else if (dy < -24) input('jump');
+  else if (dy > 24) input('slide');
   else if (Math.abs(dx) < 16 && Math.abs(dy) < 16) input('action');
 });
 addEventListener('resize', () => {
   view?.resize();
-  if (state === 'over' || state === 'paused') view.draw(s, selected, p.outfit);
+  if (state === 'over' || state === 'paused') view.draw(s, selected, p.outfit, 0, reduced.matches, $('face'));
 });
 function refreshMissionDate() {
   if (!document.hidden && (state === 'menu' || state === 'over')) missions.refreshDate();

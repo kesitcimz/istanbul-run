@@ -1,6 +1,7 @@
 // One implementation for the hosted D1 worker and the local SQLite server.
 import { HZ, MAX_TICKS, PLAYERS, replay } from '../src/core.mjs';
 import { replay as legacyReplay } from './v51.mjs';
+import { replay as v6Replay } from './v6.mjs';
 // Keep previous 32-bit seeds replayable, including uploads queued before deployment.
 // SQLite and D1 both store this version tag exactly in the same INTEGER column.
 const VERSION_BIT = 2 ** 32;
@@ -110,7 +111,9 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
           !PLAYERS[data.player]
         )
           return error(400, 'Geçersiz oyuncu');
-        if (data.rules !== undefined && data.rules !== 6) return error(400, 'Geçersiz oyun sürümü');
+        if (data.rules !== undefined && ![6, 64].includes(data.rules)) return error(400, 'Geçersiz oyun sürümü');
+        // The high word belongs to the server. 0 = 5.1, 1 = 6.0–6.3, 2–7 = 6.4 squad slot.
+        const tag = data.rules === 64 ? 2 + data.player : data.rules === 6 ? 1 : 0;
         const id = newKey(),
           seed = crypto.getRandomValues(new Uint32Array(1))[0];
         // Old local clients can use their own one-off guest session.
@@ -133,7 +136,7 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
               principal,
               name,
               PLAYERS[data.player].team,
-              seed + (data.rules === 6 ? VERSION_BIT : 0),
+              seed + tag * VERSION_BIT,
               now
             )
         ]);
@@ -183,8 +186,9 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
           now - session.started + 900 < (tick / HZ) * 1000
         )
           throw Error();
-        const simulate = session.seed >= VERSION_BIT ? replay : legacyReplay;
-        state = simulate(session.seed >>> 0, data.log, tick);
+        const tag = Math.floor(session.seed / VERSION_BIT);
+        const simulate = tag === 0 ? legacyReplay : tag === 1 ? v6Replay : replay;
+        state = simulate(session.seed >>> 0, data.log, tick, { player: tag - 2 });
       } catch {
         await db.prepare('DELETE FROM sessions WHERE id=? AND result IS NULL').bind(data.id).run();
         return error(400, 'Koşu doğrulanamadı');

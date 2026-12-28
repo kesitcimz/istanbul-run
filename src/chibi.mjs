@@ -85,6 +85,31 @@ export function chibiHeads(T, soft) {
     const face = new T.Mesh(half(0, false, false), front);
     const scalp = new T.Mesh(half(0, true, false), back);
     parent.add(face, scalp);
+    let expression, expressionCanvas, lastMode;
+    function react(canvas) {
+      const mode = canvas?.dataset.mode;
+      if (!mode || !mode.startsWith(slot + '/') || mode === slot + '/false/false/false') {
+        face.material = front;
+        return;
+      }
+      // Only the local runner needs the modified face. Leave the atlas used by
+      // the lobby, defenders, ref and share card intact on both renderers.
+      if (!expression) {
+        expressionCanvas = document.createElement('canvas');
+        expressionCanvas.width = 3 * canvas.width;
+        expressionCanvas.height = 2 * canvas.height;
+        expression = front.clone();
+        expression.map = new T.CanvasTexture(expressionCanvas);
+        expression.map.colorSpace = T.SRGBColorSpace;
+      }
+      if (mode !== lastMode) {
+        expressionCanvas.getContext('2d').drawImage(canvas, (slot % 3) * canvas.width,
+          Math.floor(slot / 3) * canvas.height);
+        expression.map.needsUpdate = true;
+        lastMode = mode;
+      }
+      face.material = expression;
+    }
     let slot = 0, distant = false;
     function set(id, far) {
       slot = id;
@@ -93,6 +118,7 @@ export function chibiHeads(T, soft) {
       scalp.geometry = half(slot, true, far);
     }
     return {
+      react,
       dress(id) { set(id, false); },
       detail(distance) {
         if ((distance > 16) !== distant) set(slot, !distant);

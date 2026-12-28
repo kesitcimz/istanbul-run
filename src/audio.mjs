@@ -1,4 +1,12 @@
-// One decoded sprite. Offset and duration are in source seconds, before pitch changes.
+import { effect } from './effects.mjs?v=64';
+
+// Offsets and durations are in source seconds, before pitch changes.
+const DERBY = {
+  pressure: [0.14, 2.89, 0.52],
+  groan: [3.31, 2.06, 0.83],
+  breath: [5.88, 1.12, 0.51],
+  roar: [7.75, 2.12, 0.32]
+};
 const CUES = {
   magnet: [0, 0.96, 0.65],
   ball: [1, 0.39, 0.29],
@@ -32,6 +40,7 @@ export class MatchAudio {
       this.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
       this.ctx.resume();
       if (this.settings.sound) this.load('oduller');
+      if (match && (this.settings.sound || this.settings.crowd)) this.load('tribun-fx');
       if (match && this.settings.crowd) this.load('tribun');
       if (match && this.settings.music) this.load('derbi');
     } catch {}
@@ -92,11 +101,41 @@ export class MatchAudio {
       if (!file.ok) return;
       this.buffers.set(name, await this.ctx.decodeAudioData(await file.arrayBuffer()));
       this.playLoops();
+      if (name === 'tribun-fx' && this.team !== null && this.pendingRoar && this.ctx.currentTime < this.pendingRoar)
+        this.sample('roar', 0.9);
     } catch {
       // A new unlock can retry. Pickup tones also work without the MP3.
     } finally {
       this.loading.delete(name);
     }
+  }
+  sample(name, rate = 1, delay = 0, level = 1) {
+    const stands = name === 'pressure' || name === 'groan';
+    if (!this.ctx || !(stands ? this.settings.crowd : this.settings.sound)) return;
+    const buffer = this.buffers.get('tribun-fx');
+    if (!buffer) {
+      if (name === 'roar') this.pendingRoar = this.ctx.currentTime + 1.4;
+      return;
+    }
+    const [offset, duration, volume] = DERBY[name];
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+    const t = this.ctx.currentTime + delay;
+    src.buffer = buffer;
+    src.playbackRate.value = rate;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(volume * level, t + 0.018);
+    g.gain.setTargetAtTime(0, t + duration / rate - 0.12, 0.024);
+    src.connect(g);
+    g.connect(this.ctx.destination);
+    this.watch(src);
+    src.start(t, offset, duration);
+    return src;
+  }
+  pressure(on) {
+    if (!on) {
+      this.drums?.stop();
+      this.drums = null;
+    } else if (!this.drums && this.team !== null) this.drums = this.sample('pressure');
   }
   cue(name, rate = 1, level = 1) {
     if (!this.settings.sound || !this.ctx) return;
@@ -170,6 +209,8 @@ export class MatchAudio {
     this.playLoops();
   }
   stop() {
+    this.pressure(false);
+    this.pendingRoar = 0;
     this.team = null;
     for (const loop of [this.track, this.crowd]) {
       if (!loop) continue;
@@ -191,14 +232,28 @@ export class MatchAudio {
     } catch {}
   }
   event(e) {
+    const pitch = 0.91 + 0.92 * (1 - Math.exp(-(e.pickups || e.combo || 0) / 14));
     switch (e.type) {
       case 'ball':
-        this.cue('ball', (e.magnetic ? 1.19 : 0.94) + (e.combo % 5) * 0.045);
+        this.cue('ball', pitch);
         if (e.golden) this.cue('reward', 1.4, 0.68);
         else if (e.magnetic) this.cue('shield', 1.7, 0.2);
         break;
-      case 'jump':
-        this.tone(420, 0.1);
+      case 'lane': case 'jump': case 'slide': case 'streak': case 'crack': case 'slam': case 'quake':
+        effect(this, e.type);
+        break;
+      case 'mask':
+        effect(this, 'mask');
+        this.sample('roar', 0.9, 0.13);
+        break;
+      case 'press':
+        effect(this, 'sprint');
+        this.sample('breath', 1.08, 0.32);
+        this.sample('breath', 1.15, 1.56, 0.78);
+        break;
+      case 'strike':
+        if (e.goal) this.event({ type: 'goal' });
+        else effect(this, 'post');
         break;
       case 'dribble':
         this.tone(640, 0.1);
@@ -218,22 +273,27 @@ export class MatchAudio {
         this.speak('Gooool! Tribünler ayağa kalktı!', true);
         break;
       case 'chance':
+        this.pressure(true);
+        this.cheer();
         this.speak('Son dakika, gol fırsatı!');
         break;
       case 'power':
-        this.cue(e.power, e.power === 'turbo' ? 1.32 : 1);
+        this.cue(e.power, pitch);
+        if (e.power === 'turbo' && e.player === 4) effect(this, 'rocket');
+        if (e.power === 'turbo' && e.player === 2) this.event({ type: 'press' });
         this.speak(e.text);
         break;
       case 'yellow':
-        this.tone(2100, 0.18);
-        this.speak('Hakem sarı kart gösterdi!', true);
-        break;
       case 'red':
-        this.tone(2500, 0.24);
-        this.tone(2700, 0.28, 0.25);
-        this.speak('Hakem kırmızı kart gösterdi!', true);
+        effect(this, 'whistle');
+        this.sample('groan', 1, 0.46);
+        if (e.type === 'red') effect(this, 'review');
+        this.speak(e.type === 'yellow' ? 'Hakem sarı kart gösterdi!' : 'Hakem kırmızı kart gösterdi!', true);
         break;
       case 'shield':
+        effect(this, 'whistle');
+        this.sample('groan', 1, 0.46, 0.68);
+        effect(this, 'review');
         this.cue('shield', 0.72);
         this.speak('VAR haklarından biri kullanıldı!');
         break;

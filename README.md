@@ -1,8 +1,26 @@
-# ISTANBUL RUN — KESITCIMZ | V6.3 · Görevler ve Altın Top
+# ISTANBUL RUN — KESITCIMZ | V6.4 · Özel hareketler
 
-[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=6.3) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
+[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=6.4) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
 
 Boğaz'dan gece arenasına uzanan üç şeritli futbol koşusu. Altı futbolcu arasında geçiş yapmak için portrelere dokun, okları kullan veya oyuncuyu yana kaydır. Seçtiğin takım menünün, formanın ve sahanın renklerini belirler. Karakter seçimi ve maçta aynı hareketli 3B modeller kullanılır. Chibi kadrosunda Fenerbahçe için Asensio ve Lukaku, Galatasaray için Barış Alper Yılmaz ve Osimhen, Beşiktaş için Trossard ve Vlahović yer alır. Kadro ve forma tasarımları bu oyuna özeldir. Ön ve arka dokular ayrı 3B yüzeyleri kaplar. Koşu adımları hıza bağlıdır. Zıplamanın yüksekliğini ortak simülasyon belirler.
+
+## Özel hareketler
+
+Futbolcunun adının altındaki harekete dokunarak kontrol ipucunu aç. Maç sırasında oyuncu portresi hızlanma ve güç durumunu, renkli sayaç hareketin zamanlamasını gösterir.
+
+| Futbolcu | Hareket | Nasıl kullanılır? |
+| --- | --- | --- |
+| Osimhen | Maskeli Delirme | Maske ilk isabette veya 6 saniyenin sonunda çatlar. 3 saniye boyunca 45 m/sn hızla koşarsın. Mesafe puanı ve kombo çarpanı 4 katına çıkar. Şerit tepkisi 5 kare gecikir. Hız patlaması bitince kalkan 12 saniyede yenilenir. |
+| Lukaku | Kütlesel Deprem | Güç hazırken engele doğru koş. Engeli yıkar, 90 × çarpan puan alır ve yakındaki bonusları üç şeride dağıtırsın. Bekleme süresi 6 saniye. Turboda her darbede kullanabilirsin. |
+| Barış Alper | Ciğersiz Pres | 9 saniyede dolan sayaç yarıda ×2, dolunca 4 saniyeliğine ×4 kazandırır. Zıplama eşiği yükselir, çalım mesafesi ve şut aralığı daralır. |
+| Asensio ve Trossard | Son Dakika Şutu | Aynı şeritteki engelin önünde zıpla. İlk yarım saniye içinde aşağı kaydır. Temasa 0,30 saniye veya daha az kaldıysa **DİREKTEN DÖNDÜ** ile 125 × çarpan kazanırsın. Son 0,14 saniyede **DOKSAN** ile 350 × çarpan ve bir gol alırsın. |
+| Vlahović | Klasik koşu | Temel hareketlerle oyna. |
+
+Kaymak için aşağı kaydır, ↓ düğmesine dokun veya klavyeden ↓ ya da S tuşuna bas. Kayarak pres yapan rakibi geçebilir ve havadayken hızla yere inebilirsin. 90+4 şut ibresi ayrı çalışır. Doksana giden özel şut varsa açık gol fırsatını tamamlar.
+
+## Maç atmosferi
+
+90+4'te tribün uğultusu ve davul yükselir. Her 10 komboda bir anons zili duyulur. Çarpışmalar çift düdükle, VAR incelemesi parazit ve nabızla duyurulur. Kırmızı karttan sonra hakem kameraya yaklaşır ve skor kartın açılır. Cihazda hareket azaltma açıkken hız çizgileri, kamera sarsıntısı ve hızlı yakınlaşma azaltılır. Tribünü ve oyun efektlerini ayarlardan ayrı ayrı kapatabilirsin.
 
 ## Görevler ve Altın Top
 
@@ -20,7 +38,7 @@ Maçı yarıda bırakırsan görev ilerlemesi kaydolmaz. Görevler bitiş anına
 Üç adet 400 metrelik etabı tamamla ve en az bir gol at. Sonraki her 1.200 metrede iki gol gerekir. Her kupa 2.000 puan ve 60 top kazandırır. İlk kupayla şampiyon forması açılır. Kupa sayın ve gardırobun bu cihazda saklanır. Skorların çevrimiçi kaydedilir.
 
 - Hız arttıkça tepki süresi azalır ve şut aralığı daralır. Turuncu bariyerden atla, ikili barajı çalımla aş, kayarak gelen savunmacının hedef halkasından kaç. Her sırada en az bir güvenli şerit var.
-- İlk sarı kartta hakem 5 saniyelik takibe başlar. Ödüller bu süreyi 3 saniyeye kadar azaltır. Takip bitince sarı kart kalır. İkinci çarpışmada maç sona erer.
+- Korumasız ilk isabette hakem 5 saniyelik takibe başlar. Ödüller bu süreyi 3 saniyeye kadar azaltır. Takip bitince sarı kart kalır. İkinci çarpışmada maç sona erer.
 - Mıknatıs 7 saniye boyunca üç şeritteki topları çeker. Işıklı toplar şerit değişimlerini ve zıplamayı takip eder. Top sana ulaştığında puan ve kombo kazanırsın.
 
 ## Tribün ve ödül sesleri
@@ -38,7 +56,7 @@ Three.js ile animasyonlu futbolcular, gölgeler, çim, tribünler, dalgalanan ba
 - Şerit değiştirmek için sağa veya sola kaydır ya da yön tuşlarını veya A/D tuşlarını kullan.
 - Zıplamak için yukarı kaydır veya ↑, W ya da boşluk tuşuna bas.
 - Rakibe yaklaşınca dokun, ÇALIM düğmesini kullan veya E'ye bas. 90+4'te şut ibresi yeşile gelince aynı tuşla vur.
-- İlk isabette sarı, ikincide kırmızı kart görürsün. VAR bir isabeti engeller. Mıknatıs ve turbo da toplayabilirsin.
+- Korumasız ilk isabette sarı, ikincide kırmızı kart görürsün. VAR bir isabeti engeller. Mıknatıs ve turbo da toplayabilirsin.
 - Görevlerle futbol topu kazan, gardıropta yeni formalar ve kramponlar aç. Maç sonunda 1080×1920 PNG hikâye kartını paylaşabilir veya bağlantıyla arkadaşına meydan okuyabilirsin.
 
 ## Arkadaşınla paylaş
@@ -69,7 +87,7 @@ GitHub Pages oyun dosyalarını sunar. src/config.mjs yalnızca yayın adresinde
 
 Sunucu koşuya özel bir kimlik ve başlangıç değeri üretir. Bitişte hareketleri yeniden oynatır, süreyi kontrol eder ve puanı kendi hesaplar. Tekrarlanan kayıt isteği aynı koşuya fazladan puan kazandırmaz. Sistem oyuncu kodunun özetini saklar. Takma adlar doğrulanmış kimlik değildir ve doğrulama tüm botları engellemez.
 
-Yeni koşular V6 kurallarıyla doğrulanır. Sunucu, eski sürümden bekleyen gönderimler için V5.1 doğrulayıcısını saklar.
+V6.4 koşularında sunucu, seçilen futbolcuyu koşu başlarken kaydeder. Doğrulama sırasında bu seçimi ve kendi başlangıç değerini kullanır. V5.1 ve V6.0–V6.3 sürümlerinden bekleyen skorlar kendi kurallarıyla doğrulanır.
 
 Testler koşu tekrarını, güvenli şeritleri, kartları, çalımı, şutu, İstanbul hafta sınırını, kayıt doğrulamasını, yinelenen gönderimleri, profil ayrımını ve sunucu yeniden başlatıldıktan sonra skorların kalıcılığını kapsar.
 

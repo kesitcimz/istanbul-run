@@ -1,7 +1,17 @@
 // Shared deterministic simulation. No DOM, clock, network, or random global state.
 export const HZ = 60,
   MAX_TICKS = 60 * 60 * 10;
-export const ACTIONS = ['left', 'right', 'jump', 'action'];
+export const ACTIONS = ['left', 'right', 'jump', 'slide', 'action'];
+export const MASK = 6 * HZ, RAGE = 3 * HZ, QUAKE_COOLDOWN = 6 * HZ, SLIDE = 24;
+const PRESS_RAMP = 9 * HZ, PRESS_CYCLE = PRESS_RAMP + 4 * HZ;
+export const SPECIALS = ['Son Dakika Şutu', 'Kütlesel Deprem', 'Ciğersiz Pres',
+  'Maskeli Delirme', 'Son Dakika Şutu', ''];
+export function pressure(s, ahead = 0) {
+  return s.player === 2 ? Math.min(1, ((s.tick + ahead) % PRESS_CYCLE) / PRESS_RAMP) : 0;
+}
+export function finisher(s) {
+  return s.player === 0 || s.player === 4;
+}
 export const TEAMS = [
   { name: 'Fenerbahçe', primary: '#f5d329', secondary: '#172d68' },
   { name: 'Galatasaray', primary: '#ef4444', secondary: '#e9ad16' },
@@ -23,7 +33,7 @@ export function difficulty(meters) {
   return Math.min(1, Math.max(0, meters) / 1300);
 }
 export function shotWindow(s) {
-  return 0.095 - 0.047 * difficulty(s.dist);
+  return (0.095 - 0.047 * difficulty(s.dist)) * (1 - 0.24 * pressure(s));
 }
 export function objective(s) {
   const meters = s.dist % CUP_DISTANCE;
@@ -60,8 +70,19 @@ export function rng(seed) {
   };
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export function createRun(seed, { map = 0 } = {}) {
+export function createRun(seed, { map = 0, player = 5 } = {}) {
+  if (!Number.isInteger(player) || !PLAYERS[player]) throw Error('Geçersiz oyuncu');
   return {
+    player,
+    mask: player === 3 ? MASK : 0,
+    rage: 0,
+    reload: 0,
+    pendingTurns: [],
+    lastTurn: -1000, turnDir: 0,
+    lastJump: -1000, lastLand: -1000, slide: 0,
+    lastImpact: -1000, lastQuake: -1000, quakeLane: 0,
+    lastStrike: -1000, topCorner: false,
+    lastReview: -1000,
     seed: seed >>> 0,
     random: rng(seed),
     tick: 0,
@@ -78,7 +99,7 @@ export function createRun(seed, { map = 0 } = {}) {
     magnetic: 0,
     dribbles: 0,
     goals: 0,
-    combo: 0,
+    combo: 0, pickups: 0,
     bestCombo: 0,
     bonus: 0,
     whistle: -1,
@@ -116,9 +137,14 @@ function combo(s) {
   reward(s);
   s.combo++;
   s.bestCombo = Math.max(s.bestCombo, s.combo);
+  if (s.combo % 10 === 0) event(s, 'streak', '', { combo: s.combo });
+}
+function boost(s) {
+  const intensity = pressure(s);
+  return s.rage || intensity === 1 ? 4 : intensity >= 0.5 ? 2 : 1;
 }
 export function multiplier(s) {
-  return Math.min(5, 1 + Math.floor(s.combo / 5));
+  return Math.min(5, 1 + Math.floor(s.combo / 5)) * boost(s);
 }
 export function route(s) {
   return (s.map + Math.floor(s.dist / 400)) % 3;
@@ -172,10 +198,85 @@ function spawn(s) {
   const speed = 18 + 20 * d;
   s.nextRow += speed * (1.18 - 0.6 * d + rand() * 0.13);
 }
+function changeLane(s, dir) {
+  const next = clamp(s.lane + dir, -1, 1);
+  if (next === s.lane) return;
+  s.lane = next;
+  s.lastTurn = s.tick;
+  s.turnDir = dir;
+  event(s, 'lane', '');
+}
+function crack(s) {
+  s.mask = 0;
+  s.rage = RAGE;
+  s.reload = RAGE + 12 * HZ;
+  event(s, 'crack', 'MASKE ÇATLADI!  ×4');
+}
+function powers(s) {
+  if (s.reload && --s.reload === 0 && s.player === 3) {
+    s.mask = MASK;
+    event(s, 'mask', 'Maske kalkanı açıldı!');
+  } else if (s.mask && --s.mask === 0) crack(s);
+  if (s.player === 2 && pressure(s) === 1 && pressure(s, -1) < 1)
+    event(s, 'press', 'CİĞERSİZ PRES!  ×4');
+  while (s.pendingTurns[0]?.tick <= s.tick) changeLane(s, s.pendingTurns.shift().dir);
+}
+function quake(s, target) {
+  s.lastQuake = s.tick;
+  s.quakeLane = target.lane;
+  s.reload = QUAKE_COOLDOWN;
+  const near = s.rows.filter(o => !o.hit && o.kind !== 'defender' && o.at >= target.at &&
+    o.at <= target.at + 15).sort((a, b) => a.at - b.at);
+  // Scatter actual pickups, keeping each golden ball or power unique. Fill empty lanes
+  // with ordinary balls so even a solitary barrier releases a visible shock wave.
+  while (near.length < 3) {
+    const ball = { kind: 'ball', lane: target.lane };
+    s.rows.push(ball);
+    near.push(ball);
+  }
+  near.forEach((o, i) => {
+    o.scatter = s.tick;
+    o.origin = target.lane;
+    o.lane = (i + target.lane + 1) % 3 - 1;
+    o.at = target.at + 9 + i * 4;
+  });
+  s.bonus += 90 * multiplier(s);
+  combo(s);
+  event(s, 'quake', 'KÜTLESEL DEPREM!');
+}
+function slide(s) {
+  if (s.slide) return;
+  s.slide = SLIDE;
+  const air = s.jump > 0;
+  if (air) s.vy = -13;
+  event(s, 'slide', '');
+  if (!air || !finisher(s) || s.tick - s.lastJump > 30) return;
+  const target = s.rows.find(o => !o.hit && o.kind === 'defender' && o.lane === s.lane &&
+    o.at >= s.dist && o.at - s.dist <= s.speed * 0.30);
+  if (!target) return;
+  target.hit = true;
+  s.lastStrike = s.tick;
+  s.topCorner = target.at - s.dist <= s.speed * 0.14;
+  const points = (s.topCorner ? 350 : 125) * multiplier(s);
+  if (s.topCorner) {
+    s.goals++;
+    s.lastGoalTick = s.tick;
+    s.goal = 0;
+  }
+  s.bonus += points;
+  combo(s);
+  event(s, 'strike', s.topCorner ? 'DOKSAN!' : 'DİREKTEN DÖNDÜ!', { goal: s.topCorner, points });
+}
 function action(s, a) {
-  if (a === 'left') s.lane = clamp(s.lane - 1, -1, 1);
-  else if (a === 'right') s.lane = clamp(s.lane + 1, -1, 1);
-  else if (a === 'jump' && s.jump === 0) {
+  if (a === 'left' || a === 'right') {
+    const dir = a === 'left' ? -1 : 1;
+    if (s.rage || s.pendingTurns.length) {
+      // Steering lag is part of the replay. Never randomly move the runner.
+      s.pendingTurns.push({ tick: s.rage ? s.tick + 5 : s.pendingTurns.at(-1).tick, dir });
+    } else changeLane(s, dir);
+  } else if (a === 'slide') slide(s);
+  else if (a === 'jump' && s.jump === 0 && !s.vy && !s.slide) {
+    s.lastJump = s.tick;
     s.vy = 8.4;
     event(s, 'jump', '');
   } else if (a === 'action') {
@@ -200,7 +301,7 @@ function action(s, a) {
           o.style !== 'barrier' &&
           o.lane === s.lane &&
           o.at - s.dist >= 0 &&
-          o.at - s.dist <= 11
+          o.at - s.dist <= 11 - 3 * pressure(s)
       );
       if (target) {
         target.hit = true;
@@ -227,29 +328,37 @@ function meet(s, o) {
       }
       if (o.golden) s.goldBalls++;
       event(s, 'ball', o.golden ? 'Altın top! +' + GOLD_REWARD + ' top' : '', {
-        magnetic: s.magnet > 0, combo: s.combo, golden: !!o.golden
+        magnetic: s.magnet > 0, combo: s.combo, pickups: ++s.pickups, golden: !!o.golden
       });
     }
   } else if (o.kind === 'defender' && o.lane === s.lane) {
-    if (
-      (s.jump > (o.style === 'slide' ? 0.48 : 0.82) && o.style !== 'wall') ||
+    if (s.player === 1 && (!s.reload || s.turbo)) {
+      quake(s, o);
+    } else if (
+      (s.jump > (o.style === 'slide' ? 0.48 : 0.82) + 0.32 * pressure(s) && o.style !== 'wall') ||
+      (s.slide > 0 && o.style === 'press') ||
       (s.skill > 0 && o.style !== 'barrier') ||
       s.turbo > 0
     ) {
       s.bonus += 25 * multiplier(s);
       combo(s);
       event(s, 'avoid', 'Rakibi geçtin!');
+    } else if (s.mask) {
+      crack(s);
     } else if (s.shield) {
+      s.lastReview = s.tick;
       s.shield = false;
-      s.combo = 0;
-      event(s, 'shield', 'VAR! Çarpışma iptal.');
+      s.pickups = s.combo = 0;
+      event(s, 'shield', 'VAR İNCELEMESİ • Kart iptal!');
     } else if (s.yellow === 0) {
       s.yellow = 1;
       s.whistle = s.tick;
-      s.combo = 0;
+      s.lastImpact = s.tick;
+      s.pickups = s.combo = 0;
       event(s, 'yellow', 'Sarı kart! Hakem peşinde.');
     } else {
       s.ended = true;
+      s.lastImpact = s.tick;
       s.reason = 'red';
       event(s, 'red', 'Hakem kırmızı kart gösterdi!');
     }
@@ -259,36 +368,44 @@ function meet(s, o) {
     if (o.kind === 'turbo') s.turbo = 60 * 3;
     s.powers++;
     reward(s);
-    event(s, 'power', POWER_NAMES[o.kind] + ' AKTİF!', { power: o.kind });
+    event(s, 'power', POWER_NAMES[o.kind] + ' AKTİF!', {
+      power: o.kind, player: s.player, combo: s.combo, pickups: ++s.pickups
+    });
   }
 }
-function runningSpeed(dist, turbo) {
-  return 18 + 20 * difficulty(dist) + (turbo > 0 ? 7 : 0);
+function runningSpeed(s, dist, ahead = 0) {
+  if (s.rage > ahead || (s.mask && ahead >= s.mask)) return 45;
+  return Math.min(45, 18 + 20 * difficulty(dist) + (s.turbo > ahead ? 7 : 0) + 7 * pressure(s, ahead));
 }
 // Predict the next 0.8 s without changing the run. Timers expire BEFORE collisions,
 // so the last tick cannot draw in a ball that the simulation would leave behind.
 export function magnetReach(s) {
   let end = s.dist;
   for (let i = 1; i <= 0.8 * HZ && i < s.magnet; i++)
-    end += runningSpeed(end, s.turbo - i) / HZ;
+    end += runningSpeed(s, end, i) / HZ;
   return end;
 }
 export function step(s, inputs = []) {
   if (s.ended) return s;
   s.events = [];
   s.tick++;
-  for (const k of ['magnet', 'turbo', 'skill', 'cooldown']) s[k] = Math.max(0, s[k] - 1);
+  for (const k of ['magnet', 'turbo', 'skill', 'cooldown', 'slide', 'rage']) s[k] = Math.max(0, s[k] - 1);
+  powers(s);
   if (s.whistle >= 0 && s.escape < Math.min(2 * HZ, s.rewards * 17)) s.escape++;
   if (s.goal > 0 && --s.goal === 0) event(s, 'miss', 'Gol fırsatı kaçtı.');
   for (const a of inputs) if (ACTIONS.includes(a)) action(s, a);
   if (s.jump > 0 || s.vy > 0) {
     s.jump = Math.max(0, s.jump + s.vy / HZ);
     s.vy -= 23 / HZ;
-    if (s.jump === 0) s.vy = 0;
+    if (s.jump === 0) {
+      s.vy = 0;
+      s.lastLand = s.tick;
+    }
   }
-  s.speed = runningSpeed(s.dist, s.turbo);
+  s.speed = runningSpeed(s, s.dist);
   const old = s.dist;
   s.dist += s.speed / HZ;
+  if (boost(s) > 1) s.bonus += (Math.floor(s.dist * 2) - Math.floor(old * 2)) * (boost(s) - 1);
   while (s.nextRow < s.dist + 90) spawn(s);
   if (s.dist >= s.nextGoal) {
     s.goal = 150;
@@ -327,7 +444,7 @@ export function step(s, inputs = []) {
   return s;
 }
 // Rebuild a completed run from the server's own seed and an ordered input log.
-export function replay(seed, log, finishTick, { map = 0 } = {}) {
+export function replay(seed, log, finishTick, { map = 0, player = 5 } = {}) {
   if (
     !Number.isInteger(finishTick) ||
     finishTick < 1 ||
@@ -353,7 +470,7 @@ export function replay(seed, log, finishTick, { map = 0 } = {}) {
     if (perTick > 2) throw Error('Fazla girdi');
     prev = entry[0];
   }
-  const state = createRun(seed, { map });
+  const state = createRun(seed, { map, player });
   let i = 0;
   while (state.tick < finishTick && !state.ended) {
     const inputs = [];

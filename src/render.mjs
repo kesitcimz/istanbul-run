@@ -1,8 +1,9 @@
-import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=63';
-import { buildModels } from './players.mjs?v=63';
-import { stadium } from './stadium.mjs?v=63';
-import { matchObjects, laneX } from './objects.mjs?v=63';
+import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=64';
+import { buildModels } from './players.mjs?v=64';
+import { stadium } from './stadium.mjs?v=64';
+import { matchObjects, laneX } from './objects.mjs?v=64';
 import { MeshRenderer } from './software.mjs?v=60';
+import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=64';
 
 export function createView(target, quality, portrait) {
   const T = window.THREE,
@@ -96,6 +97,8 @@ export function createView(target, quality, portrait) {
   sun.shadow.normalBias = 0.014;
   const hero = setup.human(lobby),
     player = setup.human(scene);
+  const effects = fieldEffects(T, scene, setup, player);
+  const landing = new T.Vector3(), aiming = new T.Vector3(), cardPoint = new T.Vector3();
   const matchBall = setup.football(hero.root);
   matchBall.position.set(0, 0.248, -0.504);
   matchBall.scale.setScalar(0.692);
@@ -150,7 +153,7 @@ export function createView(target, quality, portrait) {
     chaseX = 0,
     oldTick = 0,
     oldRun;
-  function draw(s, selected, outfit, cinema = 0) {
+  function draw(s, selected, outfit, cinema = 0, reduced = false, face) {
     mount(false);
     if (dirty && !resize()) return;
     init();
@@ -165,17 +168,16 @@ export function createView(target, quality, portrait) {
     oldTick = s.tick;
     const progress = s.dist,
       loc = route(s);
-    const phase = s.tick * 0.091 + progress * 0.195;
+    const phase = s.tick * 0.123 + progress * 0.205;
     const delta = laneX(s.lane) - look;
     look += delta * (1 - Math.exp(-elapsed * 0.32));
     chaseX += (look - chaseX) * (1 - Math.exp(-elapsed * 0.119));
     player.root.position.set(look, 0, 0);
     player.pose(phase, s.jump, s.skill > 0, !!cinema);
-    player.root.rotation.y = cinema ? -0.37 : Math.max(-0.3, Math.min(0.3, -delta * 0.105));
-    player.spine.rotation.z += cinema ? 0 : Math.min(0.26, Math.max(-0.26, -delta * 0.115));
-    if (s.skill > 0 && !cinema) player.body.rotation.y = 2 * Math.PI * (1 - s.skill / 22);
-    else player.body.rotation.y = 0;
-    if (s.tick - s.lastGoalTick < 24 && !cinema) {
+    player.react(cinema ? null : face);
+    followThrough(player, s, delta, cinema, reduced);
+    effects(s, cinema, reduced);
+    if (s.tick - s.lastGoalTick < 24 && !cinema && !s.slide) {
       const kick = Math.sin((Math.PI * (s.tick - s.lastGoalTick)) / 24);
       player.legs[1].l.rotation.x = 1.53 * kick;
       player.legs[1].shin.rotation.x = -0.32 * kick;
@@ -208,7 +210,6 @@ export function createView(target, quality, portrait) {
     }
     const cameraZ = (phone ? 11.3 : 7.55) + pull * 1.32;
     camera.fov = phone ? 60 : 52;
-    camera.updateProjectionMatrix();
     camera.position.set(
       look * (phone ? 0.53 : 0.32),
       (phone ? 5.62 : 4.12) + 0.026 * Math.cos(phase * 2) + pull * 0.81,
@@ -216,19 +217,29 @@ export function createView(target, quality, portrait) {
     );
     camera.lookAt(look * 0.18, 1.12 - pull * 0.92, -12);
     if (cinema) {
-      const f = T.MathUtils.smoothstep(cinema, 0, 1);
-      player.pose(0, 0, false, true);
-      player.root.rotation.y = -0.37 + 3.98 * f;
-      player.head.rotation.x = -0.16 * f;
-      referee.root.position.set(look + 1.53, 0, -0.24);
-      referee.root.rotation.y = Math.PI + 0.48;
-      referee.pose(0, 0, false, true);
-      referee.arms[1].a.rotation.z = 0.26 + 2.13 * T.MathUtils.smoothstep(cinema, 0, 0.6);
-      referee.arms[1].fore.rotation.x = 0.09;
-      camera.position.lerp(new T.Vector3(look + 2.13, 1.96, phone ? 5.77 : 3.53), f);
-      camera.lookAt(T.MathUtils.lerp(look * 0.18, look + 0.75, f), 1.12 + f * 0.32, -12 * (1 - f));
+      const f = reduced ? 1 : T.MathUtils.smoothstep(cinema, 0, 0.48);
+      const rush = T.MathUtils.smoothstep(cinema, 0.18, 0.95);
+      const raise = T.MathUtils.smoothstep(cinema, 0.52, 0.88);
+      const distance = phone ? Math.max(5.05, 2.3 / camera.aspect) : 4.35;
+      referee.root.position.set(look + 1.42 - rush * 0.53, 0, -4.9 + (distance + 2.68) * rush);
+      referee.root.rotation.y = Math.PI + 0.07;
+      referee.pose(cinema * 19, 0, false, rush >= 0.94);
+      const arm = referee.arms[1];
+      arm.a.rotation.set(0.45 + 1.82 * raise, 0, 0.37 - raise * 0.12);
+      arm.fore.rotation.set(0.31, 0, 0);
+      card.rotation.set(0.7 * raise, 0, -0.12);
+      camera.position.lerp(landing.set(look + 0.68, 1.74, distance), f);
+      camera.lookAt(aiming.set(look * 0.18, 1.12, -12).lerp(landing.set(look + 0.64, 1.23 + rush * 0.29, 0), f));
+    }
+    cameraFX(camera, s, cinema, reduced);
+    camera.updateProjectionMatrix();
+    if (cinema) {
+      camera.updateMatrixWorld();
+      card.getWorldPosition(cardPoint).project(camera);
+      card.visible = cinema < 0.84;
     }
     render(scene, sun);
+    if (cinema) return cardPoint;
   }
   return {
     faces: setup.faces,

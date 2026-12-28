@@ -1,5 +1,5 @@
-import { PLAYERS, defenderLane, magnetReach } from './core.mjs?v=63';
-import { magneticField } from './magnet.mjs?v=63';
+import { PLAYERS, defenderLane, magnetReach } from './core.mjs?v=64';
+import { magneticField } from './magnet.mjs?v=64';
 export const laneX = (l) => l * 3.15;
 export function matchObjects(T, scene, model, soft) {
   const { box, sphere, material, texture, human, line, shadow } = model;
@@ -189,11 +189,13 @@ export function matchObjects(T, scene, model, soft) {
         active.set(o, it);
         it.g.visible = true;
       }
-      const x = laneX(defenderLane(o, s.dist));
+      const burst = o.scatter == null ? 1 : T.MathUtils.smoothstep(s.tick - o.scatter, 0, 11);
+      const x = burst === 1 ? laneX(defenderLane(o, s.dist)) : laneX(T.MathUtils.lerp(o.origin, o.lane, burst));
       it.g.position.set(x, 0, -dist);
       if (it.pickup) {
         const ball = o.kind === 'ball';
-        it.pickup.position.y = (ball ? 0.56 : 0.96) + 0.082 * Math.sin(s.tick * 0.082 + o.at);
+        it.pickup.position.y = (ball ? 0.56 : 0.96) + 0.082 * Math.sin(s.tick * 0.082 + o.at)
+          + 1.48 * Math.sin(burst * Math.PI);
         it.pickup.rotation.y = ball ? phase * 0.45 : 0.5 * Math.sin(s.tick * 0.07);
         if (ball) {
           it.pickup.rotation.x = phase * 0.3;
@@ -234,7 +236,8 @@ export function matchObjects(T, scene, model, soft) {
         } else a.arms.forEach(({ a }, i) => (a.rotation.z = (i ? 1 : -1) * (0.72 + 0.17 * Math.sin(phase))));
       }
     }
-    const age = (s.tick - s.lastGoalTick) / 60;
+    const strike = s.lastStrike >= s.lastGoalTick;
+    const age = (s.tick - Math.max(s.lastStrike, s.lastGoalTick)) / 60;
     shot.visible = age >= 0 && age < 1.06;
     frame.visible = !!s.goal || shot.visible;
     // Keep the goal beyond upcoming obstacles until the player actually shoots.
@@ -242,6 +245,11 @@ export function matchObjects(T, scene, model, soft) {
     if (shot.visible) {
       const t = Math.min(age / 0.82, 1);
       shot.position.set(look * (1 - t) + 2.6 * t, 0.41 + 1.68 * Math.sin(t * Math.PI) + 1.7 * t, -27.5 * t);
+      if (strike) {
+        const fly = Math.min(1, age / 0.53), rebound = s.topCorner ? 0 : Math.max(0, age - 0.53);
+        shot.position.set(look * (1 - fly) + (s.topCorner ? 3.68 : 4.1) * fly - 7 * rebound,
+          0.58 + 2.1 * fly + Math.sin(fly * Math.PI) - 3.4 * rebound, -27 * fly + rebound * 26);
+      }
       shot.rotation.x = phase;
     }
   };

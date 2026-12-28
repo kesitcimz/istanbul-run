@@ -1,5 +1,5 @@
-import { PLAYERS, TEAMS } from './core.mjs?v=63';
-import { chibiHeads } from './chibi.mjs?v=63';
+import { PLAYERS, TEAMS } from './core.mjs?v=64';
+import { chibiHeads } from './chibi.mjs?v=64';
 
 export function buildModels(T, soft) {
   const heads = chibiHeads(T, soft);
@@ -471,7 +471,7 @@ export function buildModels(T, soft) {
       }
     });
     pose(0, 0, false, true);
-    return { root, body, spine, head, arms, legs, dress, pose, idle, detail };
+    return { root, body, spine, head, arms, legs, dress, pose, idle, detail, react: skull.react };
   }
   return { box, sphere, line, human, material, texture, football, shadow, faces: heads.faces, ready: heads.ready };
 }
