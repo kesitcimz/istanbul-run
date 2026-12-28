@@ -94,7 +94,7 @@ test('league API validates replay, rejects too-fast and duplicate submissions', 
       body: JSON.stringify(data)
     });
   try {
-    const start = await post('/start', { name: 'Test', player: 0 });
+    const start = await post('/start', { name: 'Test', player: 0, rules: 6 });
     assert.equal(start.status, 201);
     const token = await start.json();
     const r = run(token.seed);
@@ -104,7 +104,7 @@ test('league API validates replay, rejects too-fast and duplicate submissions', 
     const leaders = await (await fetch(base + '/leaderboard')).json();
     assert.deepEqual(leaders.teams, [0, 0, 0]);
     assert.equal((await post('/start', { name: '', player: 10 })).status, 400);
-    const verified = await (await post('/start', { name: 'Test', player: 0 })).json();
+    const verified = await (await post('/start', { name: 'Test', player: 0, rules: 6 })).json();
     const finished = run(verified.seed);
     now += Math.ceil((finished.tick / 60) * 1000) + 1000;
     const posted = await post('/finish', {
@@ -151,7 +151,7 @@ test('a device can recover its history; records survive restart and a new Istanb
   const key = '1'.repeat(32),
     other = '2'.repeat(32);
   async function play() {
-    const res = await post('/start', { name: 'Derbi', player: 3, key });
+    const res = await post('/start', { name: 'Derbi', player: 3, key, rules: 6 });
     assert.equal(res.headers.get('access-control-allow-origin'), 'https://kesitcimz.github.io');
     const { id, seed } = await res.json();
     const s = run(seed);

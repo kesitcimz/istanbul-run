@@ -1,123 +1,211 @@
 // One implementation for the hosted D1 worker and the local SQLite server.
-import {HZ, MAX_TICKS, PLAYERS, replay} from '../src/core.mjs';
-import {weekKey} from '../src/profile.mjs';
+import { HZ, MAX_TICKS, PLAYERS, replay } from '../src/core.mjs';
+import { replay as legacyReplay } from './v51.mjs';
+// Keep previous 32-bit seeds replayable, including uploads queued before deployment.
+// SQLite and D1 both store this version tag exactly in the same INTEGER column.
+const VERSION_BIT = 2 ** 32;
+import { weekKey } from '../src/profile.mjs';
 
 const day = 86400000;
 const keyPattern = /^[a-f0-9]{32}$/;
-const hex = bytes => Array.from(bytes, n => n.toString(16).padStart(2,'0')).join('');
+const hex = (bytes) => Array.from(bytes, (n) => n.toString(16).padStart(2, '0')).join('');
 const newKey = () => hex(crypto.getRandomValues(new Uint8Array(16)));
-const digest = async value => hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))));
+const digest = async (value) =>
+  hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))));
 
-async function parseBody(request,limit) {
-  if (!request.body || Number(request.headers.get('content-length'))>limit) return null;
-  const reader=request.body.getReader(), decoder=new TextDecoder();
-  let size=0, raw='';
+async function parseBody(request, limit) {
+  if (!request.body || Number(request.headers.get('content-length')) > limit) return null;
+  const reader = request.body.getReader(),
+    decoder = new TextDecoder();
+  let size = 0,
+    raw = '';
   try {
     for (;;) {
-      const {value,done}=await reader.read();
+      const { value, done } = await reader.read();
       if (done) break;
-      size+=value.byteLength;
-      if(size>limit){await reader.cancel();return null;}
-      raw+=decoder.decode(value,{stream:true});
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        return null;
+      }
+      raw += decoder.decode(value, { stream: true });
     }
-    return JSON.parse(raw+decoder.decode());
-  } catch {return null;}
+    return JSON.parse(raw + decoder.decode());
+  } catch {
+    return null;
+  }
 }
 
-export async function leaderboard(db,period){
-  const [ranking,totals]=await db.batch([
-    db.prepare('SELECT name,team,score FROM records WHERE period=? ORDER BY score DESC,saved, name LIMIT 50').bind(period),
+export async function leaderboard(db, period) {
+  const [ranking, totals] = await db.batch([
+    db
+      .prepare('SELECT name,team,score FROM records WHERE period=? ORDER BY score DESC,saved, name LIMIT 50')
+      .bind(period),
     db.prepare('SELECT team,SUM(score) AS total FROM records WHERE period=? GROUP BY team').bind(period)
   ]);
-  const teams=[0,0,0];
-  for(const r of totals.results)teams[r.team]=r.total;
-  return {period,teams,rows:ranking.results};
+  const teams = [0, 0, 0];
+  for (const r of totals.results) teams[r.team] = r.total;
+  return { period, teams, rows: ranking.results };
 }
 
-export function scoreAPI({clock=Date.now,allowedOrigin='https://kesitcimz.github.io'}={}){
-  const counters=new Map();
-  return async function handle(req,db,address='') {
-    const url=new URL(req.url),path=url.pathname,now=clock(),origin=req.headers.get('origin');
-    const headers={'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8',
-      'X-Content-Type-Options':'nosniff','Vary':'Origin'};
-    const send=(code,data)=>new Response(JSON.stringify(data),{status:code,headers});
-    const error=(code,message)=>send(code,{error:message});
-    if(origin && origin!==allowedOrigin && origin!==url.origin)return error(403,'Kaynak izinli değil');
-    if(origin)Object.assign(headers,{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'});
-    if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
-    if(!db)return error(503,'Sıralamaya şu anda ulaşılamıyor');
-    const ip=address||req.headers.get('cf-connecting-ip')||'anon';
-    if(counters.size>4096)counters.clear();
-    let rate=counters.get(ip);
-    if(!rate||rate.reset<now){rate={reset:now+60000,n:0};counters.set(ip,rate);}
-    if(++rate.n>120)return error(429,'Daha sonra tekrar dene');
-    const week=weekKey(new Date(now));
+export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.github.io' } = {}) {
+  const counters = new Map();
+  return async function handle(req, db, address = '') {
+    const url = new URL(req.url),
+      path = url.pathname,
+      now = clock(),
+      origin = req.headers.get('origin');
+    const headers = {
+      'Cache-Control': 'no-store',
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-Content-Type-Options': 'nosniff',
+      Vary: 'Origin'
+    };
+    const send = (code, data) => new Response(JSON.stringify(data), { status: code, headers });
+    const error = (code, message) => send(code, { error: message });
+    if (origin && origin !== allowedOrigin && origin !== url.origin) return error(403, 'Kaynak izinli değil');
+    if (origin)
+      Object.assign(headers, {
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Max-Age': '600'
+      });
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    if (!db) return error(503, 'Sıralamaya şu anda ulaşılamıyor');
+    const ip = address || req.headers.get('cf-connecting-ip') || 'anon';
+    if (counters.size > 4096) counters.clear();
+    let rate = counters.get(ip);
+    if (!rate || rate.reset < now) {
+      rate = { reset: now + 60000, n: 0 };
+      counters.set(ip, rate);
+    }
+    if (++rate.n > 120) return error(429, 'Daha sonra tekrar dene');
+    const week = weekKey(new Date(now));
     try {
-      if(path==='/api/leaderboard'&&req.method==='GET'){
-        const period=url.searchParams.get('period')==='all'?'all':week;
-        return send(200,{week,...await leaderboard(db,period)});
+      if (path === '/api/leaderboard' && req.method === 'GET') {
+        const period = url.searchParams.get('period') === 'all' ? 'all' : week;
+        return send(200, { week, ...(await leaderboard(db, period)) });
       }
-      if(req.method!=='POST'||!['/api/start','/api/finish','/api/profile','/api/forget'].includes(path))return error(404,'İşlem bulunamadı');
-      const data=await parseBody(req,path==='/api/finish'?1500000:1024);
-      if(!data||typeof data!=='object'||(data.key!=null&&(typeof data.key!=='string'||!keyPattern.test(data.key))))return error(400,'Geçersiz istek');
-      const owner=data.key?await digest(data.key):null;
-      if(path==='/api/start'){
-        const name=typeof data.name==='string'?data.name.normalize('NFC').trim():'';
-        if(!name||Array.from(name).length>20||/[\p{Cc}\p{Cf}]/u.test(name)||!Number.isInteger(data.player)||!PLAYERS[data.player])return error(400,'Geçersiz oyuncu');
-        const id=newKey(),seed=crypto.getRandomValues(new Uint32Array(1))[0];
+      if (
+        req.method !== 'POST' ||
+        !['/api/start', '/api/finish', '/api/profile', '/api/forget'].includes(path)
+      )
+        return error(404, 'İşlem bulunamadı');
+      const data = await parseBody(req, path === '/api/finish' ? 1500000 : 1024);
+      if (
+        !data ||
+        typeof data !== 'object' ||
+        (data.key != null && (typeof data.key !== 'string' || !keyPattern.test(data.key)))
+      )
+        return error(400, 'Geçersiz istek');
+      const owner = data.key ? await digest(data.key) : null;
+      if (path === '/api/start') {
+        const name = typeof data.name === 'string' ? data.name.normalize('NFC').trim() : '';
+        if (
+          !name ||
+          Array.from(name).length > 20 ||
+          /[\p{Cc}\p{Cf}]/u.test(name) ||
+          !Number.isInteger(data.player) ||
+          !PLAYERS[data.player]
+        )
+          return error(400, 'Geçersiz oyuncu');
+        if (data.rules !== undefined && data.rules !== 6) return error(400, 'Geçersiz oyun sürümü');
+        const id = newKey(),
+          seed = crypto.getRandomValues(new Uint32Array(1))[0];
         // Old local clients can use their own one-off guest session.
-        const principal=owner||'guest-'+id;
-        const recent=await db.prepare('SELECT count(*) AS n FROM sessions WHERE owner=? AND started>?').bind(principal,now-60000).first();
-        if(recent.n>=25)return error(429,'Biraz bekle');
+        const principal = owner || 'guest-' + id;
+        const recent = await db
+          .prepare('SELECT count(*) AS n FROM sessions WHERE owner=? AND started>?')
+          .bind(principal, now - 60000)
+          .first();
+        if (recent.n >= 25) return error(429, 'Biraz bekle');
         await db.batch([
-          db.prepare('DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE started<? AND result IS NULL LIMIT 32)').bind(now-day),
-          db.prepare('INSERT INTO sessions(id,owner,name,team,seed,started) VALUES (?,?,?,?,?,?)').bind(id,principal,name,PLAYERS[data.player].team,seed,now)
+          db
+            .prepare(
+              'DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE started<? AND result IS NULL LIMIT 32)'
+            )
+            .bind(now - day),
+          db
+            .prepare('INSERT INTO sessions(id,owner,name,team,seed,started) VALUES (?,?,?,?,?,?)')
+            .bind(
+              id,
+              principal,
+              name,
+              PLAYERS[data.player].team,
+              seed + (data.rules === 6 ? VERSION_BIT : 0),
+              now
+            )
         ]);
-        return send(201,{id,seed});
+        return send(201, { id, seed });
       }
-      if(path==='/api/profile'||path==='/api/forget'){
-        if(!owner)return error(400,'Oyuncu kodu gerekli');
-        if(path==='/api/forget'){
-          if(data.confirm!=='delete')return error(400,'Onay gerekli');
-          await db.batch([db.prepare('DELETE FROM records WHERE owner=?').bind(owner),
-            db.prepare('DELETE FROM sessions WHERE owner=?').bind(owner)]);
-          return send(200,{deleted:true});
+      if (path === '/api/profile' || path === '/api/forget') {
+        if (!owner) return error(400, 'Oyuncu kodu gerekli');
+        if (path === '/api/forget') {
+          if (data.confirm !== 'delete') return error(400, 'Onay gerekli');
+          await db.batch([
+            db.prepare('DELETE FROM records WHERE owner=?').bind(owner),
+            db.prepare('DELETE FROM sessions WHERE owner=?').bind(owner)
+          ]);
+          return send(200, { deleted: true });
         }
-        const [recent,best]=await db.batch([
-          db.prepare('SELECT name,team,result AS score,started FROM sessions WHERE owner=? AND result IS NOT NULL ORDER BY started DESC LIMIT 10').bind(owner),
-          db.prepare("SELECT COALESCE(MAX(score),0) AS high FROM records WHERE owner=? AND period='all'").bind(owner)
+        const [recent, best] = await db.batch([
+          db
+            .prepare(
+              'SELECT name,team,result AS score,started FROM sessions WHERE owner=? AND result IS NOT NULL ORDER BY started DESC LIMIT 10'
+            )
+            .bind(owner),
+          db
+            .prepare("SELECT COALESCE(MAX(score),0) AS high FROM records WHERE owner=? AND period='all'")
+            .bind(owner)
         ]);
-        return send(200,{recent:recent.results,best:best.results[0].high});
+        return send(200, { recent: recent.results, best: best.results[0].high });
       }
-      if(typeof data.id!=='string'||!keyPattern.test(data.id))return error(400,'Koşu bulunamadı');
-      const who=owner||'guest-'+data.id;
-      const session=await db.prepare('SELECT * FROM sessions WHERE id=? AND owner=?').bind(data.id,who).first();
-      if(!session||now-session.started>day)return error(400,'Koşu süresi doldu');
+      if (typeof data.id !== 'string' || !keyPattern.test(data.id)) return error(400, 'Koşu bulunamadı');
+      const who = owner || 'guest-' + data.id;
+      const session = await db
+        .prepare('SELECT * FROM sessions WHERE id=? AND owner=?')
+        .bind(data.id, who)
+        .first();
+      if (!session || now - session.started > day) return error(400, 'Koşu süresi doldu');
       // Safe retries for an authenticated device after a dropped acknowledgement.
-      if(session.result!==null)return owner?send(200,{score:session.result,alreadySaved:true}):error(400,'Koşu zaten kaydedildi');
-      const tick=data.finishTick;
+      if (session.result !== null)
+        return owner
+          ? send(200, { score: session.result, alreadySaved: true })
+          : error(400, 'Koşu zaten kaydedildi');
+      const tick = data.finishTick;
       let state;
       try {
-        if(!Number.isInteger(tick)||tick<1||tick>MAX_TICKS||now-session.started+900<tick/HZ*1000)throw Error();
-        state=replay(session.seed,data.log,tick);
-      }catch{
+        if (
+          !Number.isInteger(tick) ||
+          tick < 1 ||
+          tick > MAX_TICKS ||
+          now - session.started + 900 < (tick / HZ) * 1000
+        )
+          throw Error();
+        const simulate = session.seed >= VERSION_BIT ? replay : legacyReplay;
+        state = simulate(session.seed >>> 0, data.log, tick);
+      } catch {
         await db.prepare('DELETE FROM sessions WHERE id=? AND result IS NULL').bind(data.id).run();
-        return error(400,'Koşu doğrulanamadı');
+        return error(400, 'Koşu doğrulanamadı');
       }
       // All statements see the same accepted result, including concurrent retries.
-      const record=db.prepare(`INSERT INTO records(period,owner,team,name,score,saved)
+      const record = db.prepare(`INSERT INTO records(period,owner,team,name,score,saved)
         SELECT ?,owner,team,name,result,started FROM sessions WHERE id=? AND owner=? AND result IS NOT NULL
         ON CONFLICT(period,owner,team) DO UPDATE SET name=excluded.name,score=excluded.score,saved=excluded.saved
         WHERE excluded.score>records.score`);
-      const [,,,check]=await db.batch([
-        db.prepare('UPDATE sessions SET result=? WHERE id=? AND owner=? AND result IS NULL').bind(state.score,data.id,who),
-        record.bind(weekKey(new Date(session.started)),data.id,who),record.bind('all',data.id,who),
-        db.prepare('SELECT result FROM sessions WHERE id=? AND owner=?').bind(data.id,who)
+      const [, , , check] = await db.batch([
+        db
+          .prepare('UPDATE sessions SET result=? WHERE id=? AND owner=? AND result IS NULL')
+          .bind(state.score, data.id, who),
+        record.bind(weekKey(new Date(session.started)), data.id, who),
+        record.bind('all', data.id, who),
+        db.prepare('SELECT result FROM sessions WHERE id=? AND owner=?').bind(data.id, who)
       ]);
-      const score=check.results[0]?.result;
-      return score==null?error(400,'Koşu bulunamadı'):send(200,{score});
+      const score = check.results[0]?.result;
+      return score == null ? error(400, 'Koşu bulunamadı') : send(200, { score });
     } catch {
-      return error(503,'Skor servisi geçici olarak kullanılamıyor');
+      return error(503, 'Skor servisi geçici olarak kullanılamıyor');
     }
   };
 }

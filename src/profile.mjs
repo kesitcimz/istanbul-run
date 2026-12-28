@@ -1,4 +1,4 @@
-import { TEAMS } from './core.mjs';
+import { TEAMS, CUP_REWARD } from './core.mjs?v=60';
 const KEY = 'istanbulRunV5';
 const read = (key, fallback) => {
   try {
@@ -28,7 +28,8 @@ export const OUTFITS = [
   { id: 'classic', name: 'Klasik forma', cost: 0 },
   { id: 'away', name: 'Deplasman forması', cost: 80 },
   { id: 'gold', name: 'Altın krampon', cost: 140 },
-  { id: 'night', name: 'Gece serisi', cost: 220 }
+  { id: 'night', name: 'Gece serisi', cost: 220 },
+  { id: 'cup', name: 'Şampiyon forması', cup: true }
 ];
 const oldRanks = () => {
   const r = read('istanbulRanksV3', []);
@@ -41,9 +42,10 @@ const oldRanks = () => {
 export function loadProfile() {
   const defaults = {
     wallet: 0,
+    cups: 0,
     unlocked: ['classic'],
     outfit: 'classic',
-    settings: { quality: 'medium', sound: true, commentary: true, map: 0 },
+    settings: { quality: 'medium', music: true, sound: true, commentary: true, map: 0 },
     name: '',
     selected: 0,
     ranks: oldRanks(),
@@ -85,7 +87,11 @@ export function weekly(p) {
   return p.weeks[key];
 }
 export function complete(p, s, name, team) {
-  p.wallet += s.coins;
+  p.wallet += s.coins + (s.cups || 0) * CUP_REWARD;
+  if (s.cups) {
+    p.cups += s.cups;
+    if (!p.unlocked.includes('cup')) p.unlocked.push('cup');
+  }
   p.best = Math.max(p.best, s.score);
   const key = name.toLocaleLowerCase('tr');
   const existing = p.ranks.find((r) => r.name.toLocaleLowerCase('tr') === key && r.team === team);
@@ -113,7 +119,7 @@ export function equip(p, id) {
   const o = OUTFITS.find((o) => o.id === id);
   if (!o) return false;
   if (!p.unlocked.includes(id)) {
-    if (p.wallet < o.cost) return false;
+    if (o.cup || p.wallet < o.cost) return false;
     p.wallet -= o.cost;
     p.unlocked.push(id);
   }
