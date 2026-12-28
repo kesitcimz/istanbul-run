@@ -102,8 +102,8 @@ export function createRun(seed, { map = 0 } = {}) {
     score: 0
   };
 }
-function event(s, type, text) {
-  s.events.push({ type, text });
+function event(s, type, text, details) {
+  s.events.push({ type, text, ...details });
 }
 function reward(s) {
   if (pursuit(s)) s.rewards++;
@@ -215,7 +215,8 @@ function meet(s, o) {
       s.coins++;
       s.bonus += 10 * multiplier(s);
       combo(s);
-      event(s, 'ball', '');
+      if (s.magnet) s.lastPullTick = s.tick;
+      event(s, 'ball', '', { magnetic: s.magnet > 0, combo: s.combo });
     }
   } else if (o.kind === 'defender' && o.lane === s.lane) {
     if (
@@ -245,8 +246,19 @@ function meet(s, o) {
     if (o.kind === 'magnet') s.magnet = 60 * 7;
     if (o.kind === 'turbo') s.turbo = 60 * 3;
     reward(s);
-    event(s, 'power', POWER_NAMES[o.kind] + ' AKTİF!');
+    event(s, 'power', POWER_NAMES[o.kind] + ' AKTİF!', { power: o.kind });
   }
+}
+function runningSpeed(dist, turbo) {
+  return 18 + 20 * difficulty(dist) + (turbo > 0 ? 7 : 0);
+}
+// Predict the next 0.8 s without changing the run. Timers expire BEFORE collisions,
+// so the last tick cannot draw in a ball that the simulation would leave behind.
+export function magnetReach(s) {
+  let end = s.dist;
+  for (let i = 1; i <= 0.8 * HZ && i < s.magnet; i++)
+    end += runningSpeed(end, s.turbo - i) / HZ;
+  return end;
 }
 export function step(s, inputs = []) {
   if (s.ended) return s;
@@ -261,7 +273,7 @@ export function step(s, inputs = []) {
     s.vy -= 23 / HZ;
     if (s.jump === 0) s.vy = 0;
   }
-  s.speed = 18 + 20 * difficulty(s.dist) + (s.turbo > 0 ? 7 : 0);
+  s.speed = runningSpeed(s.dist, s.turbo);
   const old = s.dist;
   s.dist += s.speed / HZ;
   while (s.nextRow < s.dist + 90) spawn(s);

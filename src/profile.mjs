@@ -1,4 +1,4 @@
-import { TEAMS, CUP_REWARD } from './core.mjs?v=61';
+import { TEAMS, CUP_REWARD } from './core.mjs?v=62';
 const KEY = 'istanbulRunV5';
 const read = (key, fallback) => {
   try {
@@ -59,6 +59,7 @@ export function loadProfile() {
     ...(data && typeof data === 'object' ? data : {}),
     settings: { ...defaults.settings, ...data?.settings }
   };
+  p.settings.crowd ??= p.settings.sound;
   if (!Array.isArray(p.ranks)) p.ranks = oldRanks();
   if (!Array.isArray(p.unlocked)) p.unlocked = ['classic'];
   if (!p.weeks || typeof p.weeks !== 'object') p.weeks = {};
