@@ -1,7 +1,7 @@
-import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=61';
-import { buildModels } from './players.mjs?v=61';
-import { stadium } from './stadium.mjs?v=61';
-import { matchObjects, laneX } from './objects.mjs?v=61';
+import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=62';
+import { buildModels } from './players.mjs?v=62';
+import { stadium } from './stadium.mjs?v=62';
+import { matchObjects, laneX } from './objects.mjs?v=62';
 import { MeshRenderer } from './software.mjs?v=60';
 
 export function createView(target, quality, portrait) {

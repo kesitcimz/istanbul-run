@@ -12,7 +12,7 @@ import {
   objective,
   pursuit,
   CUP_DISTANCE
-} from './core.mjs?v=61';
+} from './core.mjs?v=62';
 import {
   loadProfile,
   persist,
@@ -24,12 +24,12 @@ import {
   MISSION_DATA,
   OUTFITS,
   teamName
-} from './profile.mjs?v=61';
-import { createView } from './render.mjs?v=61';
-import { MatchAudio } from './audio.mjs?v=60';
+} from './profile.mjs?v=62';
+import { createView } from './render.mjs?v=62';
+import { MatchAudio } from './audio.mjs?v=62';
 import * as cloud from './cloud.mjs?v=60';
 
-import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=61';
+import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=62';
 
 const $ = (id) => document.getElementById(id);
 const p = loadProfile(),
@@ -119,7 +119,7 @@ function teamRows(el, values) {
   });
 }
 function showVoice() {
-  const muted = !p.settings.sound && !p.settings.commentary && !p.settings.music;
+  const muted = !p.settings.sound && !p.settings.crowd && !p.settings.commentary && !p.settings.music;
   $('mute').firstElementChild.className = muted ? 'icon-volume-x' : 'icon-volume-2';
   $('mute').setAttribute('aria-label', muted ? 'Sesi aç' : 'Sesi kapat');
 }
@@ -157,7 +157,10 @@ function menuData() {
     info.append(node('strong', m.label), node('small', Math.min(m.target, d[m.key]) + ' / ' + m.target));
     button.disabled = d[m.key] < m.target || d.claimed.includes(m.key);
     button.onclick = () => {
-      claim(p, m.key);
+      if (claim(p, m.key)) {
+        audio.unlock(false);
+        audio.event({ type: 'reward' });
+      }
       menuData();
     };
     row.append(info, button);
@@ -179,7 +182,10 @@ function menuData() {
     );
     button.disabled = p.outfit === o.id || (!unlocked && (o.cup || p.wallet < o.cost));
     button.onclick = () => {
-      equip(p, o.id);
+      if (equip(p, o.id) && !unlocked) {
+        audio.unlock(false);
+        audio.event({ type: 'reward' });
+      }
       menuData();
       theme();
     };
@@ -329,7 +335,7 @@ $('stage').addEventListener('pointerup', (e) => {
   if (portraitX !== null && Math.abs(e.clientX - portraitX) > 25) choose(e.clientX < portraitX ? 1 : -1);
   portraitX = null;
 });
-for (const key of ['quality', 'music', 'sound', 'commentary', 'map', 'cloud']) {
+for (const key of ['quality', 'music', 'sound', 'crowd', 'commentary', 'map', 'cloud']) {
   const el = $(key);
   if (el.type === 'checkbox') el.checked = p.settings[key];
   else el.value = p.settings[key];
@@ -346,9 +352,9 @@ for (const key of ['quality', 'music', 'sound', 'commentary', 'map', 'cloud']) {
   };
 }
 $('mute').onclick = () => {
-  const on = !p.settings.sound && !p.settings.commentary && !p.settings.music;
-  p.settings.sound = p.settings.commentary = p.settings.music = on;
-  $('sound').checked = $('commentary').checked = $('music').checked = on;
+  const on = !p.settings.sound && !p.settings.crowd && !p.settings.commentary && !p.settings.music;
+  p.settings.sound = p.settings.crowd = p.settings.commentary = p.settings.music = on;
+  $('sound').checked = $('crowd').checked = $('commentary').checked = $('music').checked = on;
   audio.cancel();
   showVoice();
   persist(p);
@@ -444,6 +450,7 @@ function updateHUD() {
     s.goal > 0 ? 'ŞUT' : s.cooldown > 0 ? 'ÇALIM ' + Math.ceil(s.cooldown / HZ) + 's' : 'ÇALIM';
   if (challengeTarget && s.score > challengeTarget && !passed) {
     passed = true;
+    audio.event({ type: 'reward' });
     $('toast').textContent = 'Meydan okuma geçildi!';
     toastUntil = performance.now() + 1300;
   }
@@ -468,7 +475,7 @@ function pause() {
   state = 'paused';
   queue = [];
   acc = 0;
-  audio.stop();
+  audio.cancel();
   display('paused', true);
 }
 function resume() {

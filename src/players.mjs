@@ -1,5 +1,5 @@
-import { PLAYERS, TEAMS } from './core.mjs?v=61';
-import { chibiHeads } from './chibi.mjs?v=61';
+import { PLAYERS, TEAMS } from './core.mjs?v=62';
+import { chibiHeads } from './chibi.mjs?v=62';
 
 export function buildModels(T, soft) {
   const heads = chibiHeads(T, soft);

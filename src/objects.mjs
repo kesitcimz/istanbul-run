@@ -1,4 +1,5 @@
-import { PLAYERS, defenderLane } from './core.mjs?v=61';
+import { PLAYERS, defenderLane, magnetReach } from './core.mjs?v=62';
+import { magneticField } from './magnet.mjs?v=62';
 export const laneX = (l) => l * 3.15;
 export function matchObjects(T, scene, model, soft) {
   const { box, sphere, material, texture, human, line, shadow } = model;
@@ -15,6 +16,7 @@ export function matchObjects(T, scene, model, soft) {
     return obj;
   };
   const { football } = model;
+  const field = magneticField(T, scene, soft);
   const cardText = texture(
     (c, w, h) => {
       c.fillStyle = '#fc6523';
@@ -141,7 +143,7 @@ export function matchObjects(T, scene, model, soft) {
         item.mark = mark;
       }
     } else {
-      shadow(g, 0.97);
+      item.shade = shadow(g, 0.97);
       item.pickup = kind === 'ball' ? football(g) : power(kind, g);
     }
     return item;
@@ -154,10 +156,13 @@ export function matchObjects(T, scene, model, soft) {
   for (let j = 0; j < 9; j++)
     line([-4.2, 0.35 * j, -1.38 + j * 0.153], [4.2, 0.35 * j, -1.38 + j * 0.153], 0.012, 0xf3feff, frame);
   return (s, look, phase) => {
+    const limit = magnetReach(s);
+    field.update(s, look);
     const live = new Set(s.rows);
     for (const [o, it] of active)
       if (!live.has(o)) {
         it.g.visible = false;
+        it.range = 0;
         pool.get(it.kind).push(it);
         active.delete(o);
       }
@@ -178,7 +183,10 @@ export function matchObjects(T, scene, model, soft) {
         const ball = o.kind === 'ball';
         it.pickup.position.y = (ball ? 0.56 : 0.96) + 0.082 * Math.sin(s.tick * 0.082 + o.at);
         it.pickup.rotation.y = ball ? phase * 0.45 : 0.5 * Math.sin(s.tick * 0.07);
-        if (ball) it.pickup.rotation.x = phase * 0.3;
+        if (ball) {
+          it.pickup.rotation.x = phase * 0.3;
+          field.attract(it, o, s, x, look, dist, limit);
+        }
       }
       if (!it.actor) continue;
       const a = it.actor;

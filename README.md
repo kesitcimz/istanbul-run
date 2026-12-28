@@ -1,6 +1,6 @@
-# ISTANBUL RUN — KESITCIMZ | V6.1 · İstanbul Kupası
+# ISTANBUL RUN — KESITCIMZ | V6.2 · İstanbul Kupası
 
-[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=6.1) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
+[Oyuna gir](https://kesitcimz.github.io/istanbul-run/?v=6.2) · [Çevrimiçi skor tablosu](https://kesitcimz-istanbul-run-skor.lastname4.chatgpt.site)
 
 Boğaz'dan gece arenasına uzanan üç şeritli futbol koşusu. Altı futbolcu arasında geçiş yapmak için portrelere dokun, okları kullan veya oyuncuyu yana kaydır. Seçtiğin takım menünün, formanın ve sahanın renklerini belirler. Karakter seçimi ve maçta aynı hareketli 3B modeller kullanılır. Chibi kadrosunda Fenerbahçe için Asensio ve Lukaku, Galatasaray için Barış Alper Yılmaz ve Osimhen, Beşiktaş için Trossard ve Vlahović yer alır. Kadro ve forma tasarımları bu oyuna özeldir. Ön ve arka dokular ayrı 3B yüzeyleri kaplar. Koşu adımları hıza bağlıdır. Zıplamanın yüksekliğini ortak simülasyon belirler.
 
@@ -10,7 +10,13 @@ Boğaz'dan gece arenasına uzanan üç şeritli futbol koşusu. Altı futbolcu a
 
 - Hız arttıkça tepki süresi azalır ve şut aralığı daralır. Turuncu bariyerden atla, ikili barajı çalımla aş, kayarak gelen savunmacının hedef halkasından kaç. Her sırada en az bir güvenli şerit var.
 - İlk sarı kartta hakem 5 saniyelik takibe başlar. Ödüller bu süreyi 3 saniyeye kadar azaltır. Takip bitince sarı kart kalır. İkinci çarpışmada maç sona erer.
-- Ayarlardan özgün enstrümantal maç müziğini, tribün efektlerini ve spikeri ayrı ayrı açabilirsin.
+- Mıknatıs 7 saniye boyunca üç şeritteki topları çeker. Işıklı toplar şerit değişimlerini ve zıplamayı takip eder. Top sana ulaştığında puan ve kombo kazanırsın.
+
+## Tribün ve ödül sesleri
+
+Ayarlar menüsünden maç müziğini, takıma özel tribünü, oyun ve ödül efektlerini ve Türkçe spikeri ayrı ayrı açabilirsin. Tribün sesleri aynı özgün stadyum kaydının üç farklı karışımıdır. Fenerbahçe’de tiz ıslıklar, Galatasaray’da güçlü baslar, Beşiktaş’ta ritmik alkışlar öne çıkar. Gol ve kupada tribünün sesi yükselir.
+
+Top topladığında sesin tonu seriye göre değişir. Mıknatısla çekilen toplara ince bir çınlama eşlik eder. Mıknatıs, VAR, turbo, günlük görev ödülleri ve forma açma için kısa sesler kullanılır. Ses dosyaları yüklenirken kısa uyarı tonları devreye girer.
 
 ## Görüntü
 
