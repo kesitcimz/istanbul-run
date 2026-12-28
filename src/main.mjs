@@ -312,6 +312,8 @@ $('restore').onclick = async () => {
   }
 };
 $('username').value = p.name;
+$('username').required = true;
+$('username').addEventListener('input', () => $('username').setCustomValidity(''));
 $('username').addEventListener('change', () => {
   p.name = $('username').value.trim().slice(0, 20);
   persist(p);
@@ -362,6 +364,16 @@ if (challengeTarget) {
 let passed = false;
 async function start() {
   if (starting || !['menu', 'over'].includes(state) || $('drawer').open) return;
+  const name = $('username').value.trim().normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 20);
+  if (!name || /^(misafir|guest)$/i.test(name)) {
+    display('over', false);
+    display('menu', true);
+    state = 'menu';
+    $('username').setCustomValidity('Lütfen geçerli bir oyuncu adı gir.');
+    $('username').reportValidity();
+    $('username').focus();
+    return;
+  }
   starting = true;
   clearResult();
   audio.unlock();
@@ -379,7 +391,7 @@ async function start() {
   activeRun = null;
   finishedId = null;
   passed = false;
-  const init = p.settings.cloud ? cloud.join(p.name || 'Misafir', selected).catch(() => null) : null;
+  const init = p.settings.cloud ? cloud.join(p.name, selected).catch(() => null) : null;
   view.init();
   activeRun = await init;
   if (p.settings.cloud) connection(Boolean(activeRun));
@@ -493,7 +505,7 @@ function finish(now) {
   cinemaStart = now;
   prepareResult();
   audio.stop();
-  const localSaved = complete(p, s, p.name || 'Misafir', PLAYERS[selected].team);
+  const localSaved = complete(p, s, p.name, PLAYERS[selected].team);
   missions.finish(s);
   display('hud', false);
   $('cup-result').textContent = s.cups
