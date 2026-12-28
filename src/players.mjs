@@ -1,5 +1,5 @@
-import { PLAYERS, TEAMS } from './core.mjs?v=65';
-import { chibiHeads } from './chibi.mjs?v=65';
+import { PLAYERS, TEAMS } from './core.mjs?v=651';
+import { chibiHeads } from './chibi.mjs?v=651';
 
 export function buildModels(T, soft) {
   const heads = chibiHeads(T, soft);
@@ -391,8 +391,9 @@ export function buildModels(T, soft) {
         oval(studs, material(0x384152), x, -0.121, z, 0.024, 0.023, 0.025);
       const trouserTop = oval(l, shorts, 0, -0.16, 0, 0.173, 0.21, 0.182);
       const trouserBottom = oval(shin, shorts, 0, -0.134, 0, 0.139, 0.175, 0.144);
-      trouserTop.visible = trouserBottom.visible = false;
-      legs.push({ l, shin, foot, studs, trouserTop, trouserBottom });
+      const trouserKnee = oval(shin, shorts, 0, -0.018, 0, 0.146, 0.151, 0.147);
+      trouserTop.visible = trouserBottom.visible = trouserKnee.visible = false;
+      legs.push({ l, shin, foot, studs, trouserTop, trouserBottom, trouserKnee });
     }
     if (ref) {
       oval(head, material(0x142334), 0, 0.325, 0, 0.519, 0.304, 0.56);
@@ -419,7 +420,7 @@ export function buildModels(T, soft) {
       jersey.material = isCoach ? material(0x191a1d) : fabric(player, outfit, ref);
       if (isCoach) shorts.color.set(0x191a1d);
       for (const leg of legs) {
-        leg.trouserTop.visible = leg.trouserBottom.visible = isCoach;
+        leg.trouserTop.visible = leg.trouserBottom.visible = leg.trouserKnee.visible = isCoach;
         leg.studs.visible = !isCoach;
       }
       spine.scale.x = player.build;
@@ -457,8 +458,8 @@ export function buildModels(T, soft) {
         spine.rotation.set(0, angle, 0.01 * breath);
         arms.forEach(({a,fore},i) => {
           const d = i ? 1 : -1;
-          a.rotation.set(.45,0,d*.12);
-          fore.rotation.set(1.05, d*.22, -d*1.36, 'ZXY');
+          a.rotation.set(i ? .70 : .85,0,-d*.20, 'XYZ');
+          fore.rotation.set(.22, 0, -d*1.45, 'XYZ');
         });
         return;
       }

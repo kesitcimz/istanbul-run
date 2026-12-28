@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { PLAYERS, createRun } from '../src/core.mjs?v=65';
+import { PLAYERS, createRun } from '../src/core.mjs?v=651';
 import { buildModels } from '../src/players.mjs';
 import { challengeUrl, readChallenge, scoreSnapshot, fillScoreCard, prepareShare } from '../src/score-card.mjs';
 

@@ -1,6 +1,6 @@
-import { collectMissions, focusTask, missionBoard, progress, dayKey } from './missions.mjs?v=65';
-import { persist } from './profile.mjs?v=65';
-import { GOLD_REWARD, HZ, TEAMS } from './core.mjs?v=65';
+import { collectMissions, focusTask, missionBoard, progress, dayKey } from './missions.mjs?v=651';
+import { persist } from './profile.mjs?v=651';
+import { GOLD_REWARD, HZ, TEAMS } from './core.mjs?v=651';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('tr-TR');

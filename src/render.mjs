@@ -1,9 +1,9 @@
-import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=65';
-import { buildModels } from './players.mjs?v=65';
-import { stadium } from './stadium.mjs?v=65';
-import { matchObjects, laneX } from './objects.mjs?v=65';
+import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=651';
+import { buildModels } from './players.mjs?v=651';
+import { stadium } from './stadium.mjs?v=651';
+import { matchObjects, laneX } from './objects.mjs?v=651';
 import { MeshRenderer } from './software.mjs?v=60';
-import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=65';
+import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=651';
 
 export function createView(target, quality, portrait) {
   const T = window.THREE,
@@ -127,14 +127,15 @@ export function createView(target, quality, portrait) {
     }
     const turn = Math.exp(-6 * (t - change));
     hero.idle(t, 0.064 + 0.05 * turn);
-    matchBall.visible = !PLAYERS[selected].coach;
-    hero.root.rotation.y = Math.PI + 0.056 - 0.34 * turn;
+    const coach = !!PLAYERS[selected].coach;
+    matchBall.visible = !coach;
+    hero.root.rotation.y = Math.PI + (coach ? 0.22 : 0.056) - 0.34 * turn;
     matchBall.rotation.set(0.35, 0.26 + 0.085 * Math.sin(2.53 * t), 0.17);
-    camera.fov = 29;
+    camera.fov = coach ? 37 : 29;
     camera.updateProjectionMatrix();
     const z = Math.max(4.42, 3.32 / camera.aspect);
     camera.position.set(0, 1.3, z);
-    camera.lookAt(0, 0.948, 0);
+    camera.lookAt(0, coach ? 1.18 : 0.948, 0);
     render(lobby, studio);
   }
   function init() {

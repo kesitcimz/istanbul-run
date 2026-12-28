@@ -1,4 +1,4 @@
-import { PLAYERS, TEAMS, MAPS, route, objective } from './core.mjs?v=65';
+import { PLAYERS, TEAMS, MAPS, route, objective } from './core.mjs?v=651';
 
 const fmt = (n) => Math.floor(n).toLocaleString('tr-TR');
 // Snapshot the finished run. The wallet, personal best and online team total are separate values.

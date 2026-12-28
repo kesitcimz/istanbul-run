@@ -13,7 +13,7 @@ import {
   objective,
   pursuit,
   CUP_DISTANCE
-} from './core.mjs?v=65';
+} from './core.mjs?v=651';
 import {
   loadProfile,
   persist,
@@ -22,14 +22,14 @@ import {
   equip,
   OUTFITS,
   teamName
-} from './profile.mjs?v=65';
-import { missionUI } from './mission-ui.mjs?v=65';
-import { createView } from './render.mjs?v=65';
-import { MatchAudio } from './audio.mjs?v=65';
-import { broadcast } from './broadcast.mjs?v=65';
-import * as cloud from './cloud.mjs?v=65';
+} from './profile.mjs?v=651';
+import { missionUI } from './mission-ui.mjs?v=651';
+import { createView } from './render.mjs?v=651';
+import { MatchAudio } from './audio.mjs?v=651';
+import { broadcast } from './broadcast.mjs?v=651';
+import * as cloud from './cloud.mjs?v=651';
 
-import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=65';
+import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=651';
 
 const $ = (id) => document.getElementById(id);
 const live = broadcast($);
