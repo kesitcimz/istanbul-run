@@ -9,6 +9,7 @@
     <link rel="preload" href="./assets/chibi-back.webp" as="image" />
     <link rel="preload" href="./assets/bogaz.webp" as="image" />
     <link rel="stylesheet" href="./src/style.css?v=656" />
+    <link rel="stylesheet" href="./src/penalty.css?v=658" />
     <style>
       .rank-row .rank-verified {
         display: inline-grid;
@@ -25,7 +26,7 @@
       }
     </style>
     <script defer src="./assets/three.js"></script>
-    <script type="module" src="./src/main.mjs?v=657"></script>
+    <script type="module" src="./src/main.mjs?v=658"></script>
   </head>
   <body>
     <div id="game" role="img" aria-label="İstanbul futbol koşu sahası"></div>
@@ -85,6 +86,7 @@
             <button id="start" type="submit" class="primary">
               <span class="play-mark"></span><span id="start-label">KOŞUYA BAŞLA</span>
             </button>
+            <button type="button" id="penalty-start"><span aria-hidden="true">⚽</span> PENALTI ÇEK</button>
             <div class="sync">
               <button id="online" type="button" data-tab="settings">
                 <i class="icon-globe"></i><span id="network" role="status">Bağlanıyor…</span></button
@@ -105,6 +107,33 @@
         </nav>
       </div>
     </main>
+    <dialog id="penalty-dialog" aria-labelledby="pen-heading">
+      <div class="pen-shell">
+        <div class="pen-header">
+          <div class="pen-title"><h2 id="pen-heading">PENALTI ÇEK</h2><p><span id="pen-player"></span> · <span id="pen-team"></span></p></div>
+          <div class="pen-score">
+            <div class="pen-tally"><small>Gol sayısı</small><strong id="pen-tally">0 / 5</strong><div class="pen-kicks" aria-label="Penaltı sonuçları">
+              <span data-kick="1"></span><span data-kick="2"></span><span data-kick="3"></span><span data-kick="4"></span><span data-kick="5"></span>
+            </div></div>
+            <button type="button" id="pen-close" aria-label="Penaltıyı kapat">✕</button>
+          </div>
+        </div>
+        <div id="pen-arena" tabindex="0" role="region" aria-label="Penaltı sahası. Topu kaleye doğru kaydır. Klavyede oklarla hedef al, Enter ile vur.">
+          <canvas id="pen-world" aria-hidden="true"></canvas><canvas id="pen-guide" aria-hidden="true"></canvas>
+          <div class="pen-field-tags"><span id="pen-attempt">1. vuruş</span><span class="keeper-tag">Fernando Muslera</span></div>
+        </div>
+        <div class="pen-controls">
+          <div class="pen-result" aria-live="polite"><div><h3 id="pen-status">Şuta hazır</h3><p id="pen-result-detail">Topu kaleye doğru kaydır.</p></div><button type="button" id="pen-next" hidden>Sonraki vuruş</button></div>
+          <div class="pen-shot-grid" role="group" aria-label="Vuruş türü">
+            <button type="button" data-shot="normal" aria-pressed="true">Normal</button>
+            <button type="button" data-shot="curve" aria-pressed="false">Falsolu</button>
+            <button type="button" data-shot="trivela" aria-pressed="false">Trivela</button>
+            <button type="button" data-shot="panenka" aria-pressed="false">Panenka</button>
+          </div>
+          <p id="pen-tip">Düz ve güçlü vuruş. Topu hedefe doğru kaydır.</p>
+        </div>
+      </div>
+    </dialog>
     <dialog id="drawer" aria-label="Oyun menüsü">
       <button id="close" class="tool" aria-label="Kapat" autofocus><i class="icon-x"></i></button>
       <section id="league" class="panel" hidden>
