@@ -1,5 +1,5 @@
 import { mountAdmin } from './admin-panel.mjs?v=656';
-import { mountPenalty } from './penalty.mjs?v=658';
+import { mountPenalty } from './penalty.mjs?v=659';
 import {
   createRun,
   step,
