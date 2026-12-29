@@ -8,9 +8,9 @@
     <link rel="preload" href="./assets/chibi.webp" as="image" />
     <link rel="preload" href="./assets/chibi-back.webp" as="image" />
     <link rel="preload" href="./assets/bogaz.webp" as="image" />
-    <link rel="stylesheet" href="./src/style.css?v=653" />
+    <link rel="stylesheet" href="./src/style.css?v=654" />
     <script defer src="./assets/three.js"></script>
-    <script type="module" src="./src/main.mjs?v=653"></script>
+    <script type="module" src="./src/main.mjs?v=654"></script>
   </head>
   <body>
     <div id="game" role="img" aria-label="İstanbul futbol koşu sahası"></div>
@@ -73,8 +73,12 @@
             <div class="sync">
               <button id="online" type="button" data-tab="settings">
                 <i class="icon-globe"></i><span id="network" role="status">Bağlanıyor…</span></button
-              ><span id="privacy">Adın, takımın ve skorun herkese açık.</span>
+              ><span id="privacy">Adın, takımın ve skorun herkese açık; çevrimiçi koşu başlangıcın yöneticiye kaydedilir.</span>
             </div>
+            <label id="access-consent" class="access-consent">
+              <input type="checkbox" id="visit-consent" />
+              <span>İsteğe bağlı: IP, cihaz/tarayıcı ve yaklaşık şehir/ülke bilgilerimi yöneticiyle paylaş (14 günlük giriş geçmişi).</span>
+            </label>
           </form>
         </section>
         <nav class="tabbar" aria-label="Oyun menüsü">

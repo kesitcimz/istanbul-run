@@ -13,7 +13,7 @@ import {
   objective,
   pursuit,
   CUP_DISTANCE
-} from './core.mjs?v=653';
+} from './core.mjs?v=654';
 import {
   loadProfile,
   persist,
@@ -22,14 +22,14 @@ import {
   equip,
   OUTFITS,
   teamName
-} from './profile.mjs?v=653';
-import { missionUI } from './mission-ui.mjs?v=653';
-import { createView } from './render.mjs?v=653';
-import { MatchAudio } from './audio.mjs?v=653';
-import { broadcast } from './broadcast.mjs?v=653';
-import * as cloud from './cloud.mjs?v=653';
+} from './profile.mjs?v=654';
+import { missionUI } from './mission-ui.mjs?v=654';
+import { createView } from './render.mjs?v=654';
+import { MatchAudio } from './audio.mjs?v=654';
+import { broadcast } from './broadcast.mjs?v=654';
+import * as cloud from './cloud.mjs?v=654';
 
-import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=653';
+import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=654';
 
 const $ = (id) => document.getElementById(id);
 const live = broadcast($);
@@ -152,8 +152,9 @@ function connection(status = onlineAvailable) {
   $('online').dataset.off = String(!on || status === false);
   $('online').firstElementChild.className = on && status !== false ? 'icon-globe' : 'icon-cloud-off';
   $('privacy').textContent = on
-    ? 'Adın, takımın ve skorun herkese açık.'
+    ? 'Adın, takımın ve skorun herkese açık; çevrimiçi koşu başlangıç zamanı yöneticiye kaydedilir.'
     : 'Skor yalnızca bu cihazda tutulur.';
+  $('access-consent').hidden = !on;
 }
 function menuData() {
   $('cup-count').textContent = number(p.cups) + ' kupa';
@@ -386,7 +387,7 @@ async function start() {
   activeRun = null;
   finishedId = null;
   passed = false;
-  const init = p.settings.cloud ? cloud.join(p.name, selected).catch(() => null) : null;
+  const init = p.settings.cloud ? cloud.join(p.name, selected, $('visit-consent').checked).catch(() => null) : null;
   view.init();
   activeRun = await init;
   if (p.settings.cloud) connection(Boolean(activeRun));

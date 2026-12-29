@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname, extname } from 'node:path';
+import { ACCESS_SCHEMA, adminOverview } from './access-logs.mjs';
 import { scoreAPI } from './score-api.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -32,7 +33,8 @@ function sqliteAdapter(sql) {
 export function createLeague({
   dbPath = process.env.LEAGUE_DB || resolve(root, 'league.sqlite'),
   allowedOrigin = process.env.ALLOWED_ORIGIN,
-  clock = Date.now
+  clock = Date.now,
+  adminToken = process.env.ADMIN_REPORT_TOKEN
 } = {}) {
   const sql = new DatabaseSync(dbPath);
   sql.exec('PRAGMA journal_mode=WAL;');
@@ -43,6 +45,7 @@ export function createLeague({
         INSERT OR IGNORE INTO records SELECT 'all','legacy-'||nickname,team,name,MAX(score),0 FROM scores GROUP BY nickname,team`);
     }
   }
+  sql.exec(ACCESS_SCHEMA);
   const db = sqliteAdapter(sql),
     handle = scoreAPI({ allowedOrigin, clock });
   const server = http.createServer(async (req, res) => {
@@ -54,7 +57,10 @@ export function createLeague({
           init.body = req;
           init.duplex = 'half';
         }
-        const reply = await handle(new Request(url, init), db, req.socket.remoteAddress);
+        const request = new Request(url, init);
+        const reply = url.pathname === "/api/admin/overview"
+          ? await adminOverview(request, db, adminToken, clock())
+          : await handle(request, db, req.socket.remoteAddress);
         res.writeHead(reply.status, Object.fromEntries(reply.headers));
         res.end(Buffer.from(await reply.arrayBuffer()));
         return;

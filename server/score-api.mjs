@@ -5,6 +5,7 @@ import { replay as v6Replay } from './v6.mjs';
 // Keep previous 32-bit seeds replayable, including uploads queued before deployment.
 // SQLite and D1 both store this version tag exactly in the same INTEGER column.
 const VERSION_BIT = 2 ** 32;
+import { accessPurge, accessInsert } from './access-logs.mjs';
 import { weekKey } from '../src/profile.mjs';
 
 const day = 86400000;
@@ -125,6 +126,8 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
           .first();
         if (recent.n >= 25) return error(429, 'Biraz bekle');
         await db.batch([
+          accessPurge(db, now),
+          accessInsert(db, req, data, id, principal, name, now, address),
           db
             .prepare(
               'DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE started<? AND result IS NULL LIMIT 32)'
@@ -148,6 +151,7 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
         if (path === '/api/forget') {
           if (data.confirm !== 'delete') return error(400, 'Onay gerekli');
           await db.batch([
+            db.prepare('DELETE FROM access_logs WHERE owner=?').bind(owner),
             db.prepare('DELETE FROM records WHERE owner=?').bind(owner),
             db.prepare('DELETE FROM sessions WHERE owner=?').bind(owner)
           ]);

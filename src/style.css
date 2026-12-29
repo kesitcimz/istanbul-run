@@ -2277,3 +2277,7 @@ select {
     height:auto; width:min(100cqw,76.123cqh); max-width:none; max-height:none;
   }
 }
+
+.access-consent { display:flex; align-items:flex-start; gap:8px; font-size:.69rem; line-height:1.35; color:var(--muted,#acb5c7); text-align:left; }
+.access-consent[hidden] { display:none; }
+.access-consent input { margin:1px 0 0; accent-color:#ffcf51; width:16px; height:16px; flex:0 0 16px; }

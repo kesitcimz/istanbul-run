@@ -61,9 +61,9 @@ async function request(path, body, timeout = 8000) {
     clearTimeout(timer);
   }
 }
-export async function join(name, player) {
+export async function join(name, player, telemetry = false) {
   const key = getKey();
-  const { id, seed } = await request('/start', { key, name, player, rules: 64 }, 5200);
+  const { id, seed } = await request('/start', { key, name, player, rules: 64, telemetry: telemetry === true }, 5200);
   if (!isKey(id) || !Number.isInteger(seed)) throw Error('Koşu başlatılamadı');
   return { id, seed, key, started: Date.now() };
 }

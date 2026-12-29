@@ -1,6 +1,6 @@
-import { recordMissions, weekKey } from './missions.mjs?v=653';
-export { dayKey, weekKey } from './missions.mjs?v=653';
-import { PLAYERS, TEAMS, CUP_REWARD, GOLD_REWARD } from './core.mjs?v=653';
+import { recordMissions, weekKey } from './missions.mjs?v=654';
+export { dayKey, weekKey } from './missions.mjs?v=654';
+import { PLAYERS, TEAMS, CUP_REWARD, GOLD_REWARD } from './core.mjs?v=654';
 const KEY = 'istanbulRunV5';
 const read = (key, fallback) => {
   try {
