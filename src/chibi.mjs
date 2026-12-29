@@ -81,47 +81,70 @@ export function chibiHeads(T, soft) {
     cache.set(key, g);
     return g;
   }
-  // The coach has a separate sculpt rather than sampling a seventh cell
-  // outside the six-player atlas. Geometry follows the supplied portrait.
-  const sculpt = (parent) => {
-    const group = new T.Group();
-    parent.add(group);
-    const geo = new T.SphereGeometry(1, soft ? 12 : 24, soft ? 10 : 18);
-    const mats = new Map();
-    const ell = (c,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0) => {
-      if (!mats.has(c)) mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.84}));
-      const o = new T.Mesh(geo,mats.get(c));
-      o.position.set(x,y,z); o.scale.set(sx,sy,sz); o.rotation.set(rx,ry,rz);
-      group.add(o); return o;
-    };
-    const skin=0xe8ad86, hair=0x362721, beard=0xa87c66;
-    ell(skin,0,-.04,0,.436,.545,.435);
-    ell(skin,0,-.283,-.035,.359,.252,.36);
-    // Stubble, jaw, cheeks and short sideburns.
-    ell(beard,0,-.325,-.185,.307,.183,.236);
-    for (const d of [-1,1]) {
-      ell(skin,d*.245,-.17,-.25,.145,.16,.15);
-      ell(hair,d*.373,.124,.045,.09,.29,.30,0,0,d*.13);
-      ell(hair,d*.416,-.04,-.06,.035,.14,.115);
-      ell(0x794c37,d*.168,.001,-.358,.135,.082,.065);
-      ell(0xffead3,d*.17,.001,-.405,.105,.060,.042);
-      ell(0x704528,d*.164,.001,-.450,.045,.049,.023);
-      ell(0x171617,d*.164,.001,-.467,.025,.032,.012);
-      ell(0xffffff,d*.153,.018,-.477,.011,.014,.006);
-      ell(hair,d*.174,.116,-.395,.145,.041,.064,0,0,-d*.16);
+  // Okan uses an independent orthographic head texture derived from the
+  // supplied character reference: mature proportions and detailed hair.
+  const coachMap=surface('okan-head-turnaround.webp?v=1');
+  coachMap.alphaTest=.2;
+  // Image coordinates in the original 1774 x 887 reference sheet. Each ring
+  // samples only the head, keeping ears separate from the facial surface.
+  // y row, front texture radius, rear radius, head depth, sagittal offset.
+  const coachRings=[
+    [857,12,8,.018,-.035],[839,85,90,.065,-.022],
+    [815,126,141,.105,-.012],[780,165,174,.139,-.006],
+    [745,201,196,.16,0],[705,222,218,.176,.006],
+    [665,234,232,.184,.008],[625,241,242,.193,.010],
+    [585,246,251,.200,.011],[545,249,258,.205,.013],
+    [505,251,265,.211,.014],[465,258,272,.217,.012],
+    [425,262,277,.223,.011],[385,267,279,.228,.009],
+    [345,280,282,.233,.006],[300,280,281,.236,.006],
+    [255,275,275,.231,.005],[210,261,263,.22,.002],
+    [165,239,238,.196,-.004],[125,210,210,.168,-.005],
+    [95,178,179,.142,-.007],[68,142,141,.109,-.009],
+    [48,98,99,.073,-.008],[35,20,15,.022,-.006]
+  ];
+  function coachHalf(rear){
+    const side=rear?1:-1,n=soft?28:48,positions=[],uv=[],indices=[];
+    coachRings.forEach(([row,fw,bw,depth,offset],i)=>{
+      for(let j=0;j<=n;j++){
+        const a=(j/n-.5)*Math.PI,sin=Math.sin(a),cos=Math.cos(a);
+        const radius=fw*.00073,x=side*sin*radius;
+        const hair=Math.max(0,Math.min(1,(225-row)/120));
+        const lock=.0024*hair*Math.sin(89*x+row*.08);
+        const y=(440-row)*.00070+lock;
+        let z=offset+side*cos*(depth+lock);
+        if(!rear){
+          const eye=(Math.abs(x)-.076)/.042;
+          z-=cos*(.052*bump(x/.043,(row-560)/50)+.027*bump(x/.027,(row-485)/70)
+            +.010*bump(eye,(row-525)/62)-.004*bump(eye,(row-435)/28)
+            +.009*bump(x/.073,(row-669)/37));
+        }
+        positions.push(x,y,z);
+        const cx=rear?1317:462,py=rear?27+(row-35)*.987:row;
+        uv.push((cx+sin*(rear?bw:fw))/1774,1-py/887);
+        const k=i*(n+1)+j;
+        if(i&&j)indices.push(k-n-2,k-n-1,k,k-n-2,k,k-1);
+      }
+    });
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
+    return g;
+  }
+  const coachFront=coachHalf(false),coachBack=coachHalf(true);
+  const earsGeo=new T.SphereGeometry(1,soft?12:24,soft?10:18);
+  const earSkin=new T.MeshStandardMaterial({color:0xd69a78,roughness:.85});
+  const earInner=new T.MeshStandardMaterial({color:0x9f5f4b,roughness:.88});
+  const sculpt=(parent)=>{
+    const g=new T.Group();parent.add(g);
+    g.add(new T.Mesh(coachFront,coachMap),new T.Mesh(coachBack,coachMap));
+    for(const d of [-1,1]){
+      const ear=new T.Group();g.add(ear);
+      ear.position.set(d*.197,-.058,-.012);ear.rotation.set(0,-d*.35,-d*.15);
+      for(const [mat,x,y,z,sx,sy,sz] of [[earSkin,0,0,0,.046,.088,.036],[earInner,0,.003,-.024,.030,.059,.016],[earSkin,-d*.013,-.025,-.032,.021,.033,.012]]){
+        const e=new T.Mesh(earsGeo,mat);e.position.set(x,y,z);e.scale.set(sx,sy,sz);ear.add(e);
+      }
     }
-    ell(skin,0,-.058,-.392,.078,.164,.12);
-    ell(skin,0,-.147,-.485,.097,.073,.064);
-    ell(0xca8b71,0,-.282,-.391,.115,.033,.035);
-    ell(0x623f36,0,-.286,-.424,.106,.012,.012);
-    ell(skin,0,-.38,-.28,.168,.083,.115);
-    // Swept-back dark hair: cap and raised swept locks.
-    ell(hair,0,.296,.042,.443,.267,.421,-.10);
-    for(let i=0;i<9;i++) {
-      const x=(i-4)*.08;
-      ell(i%3===0?0x4e392d:hair,x,.395+.035*Math.cos(i*.6),-.11,.081,.20,.35,-.56,.08,-.24);
-    }
-    return group;
+    return g;
   };
   const coachImage = loader.load(new URL('../assets/okan-buruk.webp', import.meta.url).href);
   function mount(parent) {
@@ -174,7 +197,7 @@ export function chibiHeads(T, soft) {
       }
     };
   }
-  return { mount, faces: () => front.map.image, coachPortrait: () => coachImage.image, ready: () => !!front.map.image?.width && !!back.map.image?.width };
+  return { mount, faces: () => front.map.image, coachPortrait: () => coachImage.image, ready: () => !!front.map.image?.width && !!back.map.image?.width && !!coachMap.map.image?.width };
 }
 
 function atlasPoint(id, rear, row, sin, width) {

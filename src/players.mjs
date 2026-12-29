@@ -1,5 +1,6 @@
-import { PLAYERS, TEAMS } from './core.mjs?v=651';
-import { chibiHeads } from './chibi.mjs?v=651';
+import { PLAYERS, TEAMS } from './core.mjs?v=652';
+import { chibiHeads } from './chibi.mjs?v=652';
+import { coachOutfit } from './coach.mjs?v=652';
 
 export function buildModels(T, soft) {
   const heads = chibiHeads(T, soft);
@@ -345,10 +346,11 @@ export function buildModels(T, soft) {
     form([[0.59, 0.238, 0.198], [0.623, 0.194, 0.181], [0.637, 0.143, 0.152]], trim, spine);
     oval(spine, skin, 0, 0.644, 0, 0.171, 0.15, 0.15);
     oval(body, shorts, 0, 0.638, 0, 0.349, 0.175, 0.258);
-    const arms = [], legs = [];
+    const arms = [], legs = [], ears = [];
     let isCoach = false;
     for (const d of [-1, 1]) {
       const ear = joint(head, d * 0.435, -0.195, -0.018);
+      ears.push(ear);
       ear.rotation.set(0, -d * 0.36, -d * 0.23);
       oval(ear, skin, 0, 0, 0, 0.087, 0.139, 0.072);
       oval(ear, inner, 0, 0.01, -0.036, 0.061, 0.094, 0.043);
@@ -389,11 +391,31 @@ export function buildModels(T, soft) {
       const studs = joint(foot);
       for (const x of [-0.063, 0.063]) for (const z of [-0.212, -0.105, 0.047])
         oval(studs, material(0x384152), x, -0.121, z, 0.024, 0.023, 0.025);
-      const trouserTop = oval(l, shorts, 0, -0.16, 0, 0.173, 0.21, 0.182);
-      const trouserBottom = oval(shin, shorts, 0, -0.134, 0, 0.139, 0.175, 0.144);
-      const trouserKnee = oval(shin, shorts, 0, -0.018, 0, 0.146, 0.151, 0.147);
-      trouserTop.visible = trouserBottom.visible = trouserKnee.visible = false;
-      legs.push({ l, shin, foot, studs, trouserTop, trouserBottom, trouserKnee });
+      legs.push({ l, shin, foot, studs });
+    }
+    // Build the detailed outfit only when a playable avatar selects Okan.
+    // Existing player meshes, scale, positions and kit switching stay intact.
+    const headPieces = new Set();
+    head.traverse(o=>headPieces.add(o));
+    const standardPieces=[];
+    body.traverse(o=>{if(o.isMesh&&!headPieces.has(o))standardPieces.push(o);});
+    let coachModel;
+    function coachRig(enabled) {
+      if(enabled&&!coachModel) coachModel=coachOutfit(T,{form,oval,box,line,texture,geo},{body,spine,arms,legs,skin,inner});
+      for(const p of standardPieces)p.visible=!enabled;
+      coachModel?.show(enabled);
+      for(const ear of ears)ear.visible=!enabled;
+      spine.position.y=enabled?1.03:.725;
+      head.position.set(0,enabled?1.09:1.128,enabled?-.033:-.065);
+      for(let i=0;i<2;i++){
+        const d=i?1:-1,{a,fore,hand}=arms[i],{l,shin,foot}=legs[i];
+        a.position.set(d*.321,enabled?.70:.476,0);
+        fore.position.y=enabled?-.34:-.262;
+        hand.position.set(0,enabled?-.30:-.243,-.003);
+        l.position.set(d*(enabled?.21:.177),enabled?1.045:.704,0);
+        shin.position.y=enabled?-.49:-.292;
+        foot.position.y=enabled?-.42:-.273;
+      }
     }
     if (ref) {
       oval(head, material(0x142334), 0, 0.325, 0, 0.519, 0.304, 0.56);
@@ -418,13 +440,13 @@ export function buildModels(T, soft) {
         cuff.color.copy(flip ? shirt.color : trim.color);
       });
       jersey.material = isCoach ? material(0x191a1d) : fabric(player, outfit, ref);
+      coachRig(isCoach);
       if (isCoach) shorts.color.set(0x191a1d);
       for (const leg of legs) {
-        leg.trouserTop.visible = leg.trouserBottom.visible = leg.trouserKnee.visible = isCoach;
         leg.studs.visible = !isCoach;
       }
-      spine.scale.x = player.build;
-      head.scale.x = 1.068 / player.build;
+      spine.scale.x = isCoach ? 1 : player.build;
+      head.scale.set(isCoach ? 1 : 1.068 / player.build,1,1);
     }
 
     // Use distance and simulation ticks for cadence. The server owns vertical
@@ -456,10 +478,15 @@ export function buildModels(T, soft) {
       const breath = Math.sin(time * 2.53);
       if (isCoach) {
         spine.rotation.set(0, angle, 0.01 * breath);
+        // Aim the joints at the opposite chest, so the arms actually cross.
+        const down=new T.Vector3(0,-1,0);
         arms.forEach(({a,fore},i) => {
-          const d = i ? 1 : -1;
-          a.rotation.set(i ? .70 : .85,0,-d*.20, 'XYZ');
-          fore.rotation.set(.22, 0, -d*1.45, 'XYZ');
+          const d=i?1:-1;
+          const elbow=new T.Vector3(-d*.073,-.272,-.178).normalize();
+          a.quaternion.setFromUnitVectors(down,elbow);
+          const wrist=new T.Vector3(-d*.295,i?.067:.112,i?-.035:-.085)
+            .normalize().applyQuaternion(a.quaternion.clone().invert());
+          fore.quaternion.setFromUnitVectors(down,wrist);
         });
         return;
       }

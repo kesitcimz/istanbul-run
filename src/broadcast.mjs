@@ -1,4 +1,4 @@
-import { HZ, RAGE, MASK, QUAKE_COOLDOWN, SPECIALS, pressure, finisher } from './core.mjs?v=651';
+import { HZ, RAGE, MASK, QUAKE_COOLDOWN, SPECIALS, pressure, finisher } from './core.mjs?v=652';
 
 // The chase camera sees the kit from behind. Keep the live reaction visible
 // using the same squad atlas as the 3D head and the share card.

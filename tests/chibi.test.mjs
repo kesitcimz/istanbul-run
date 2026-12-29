@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { PLAYERS, createRun } from '../src/core.mjs?v=651';
+import { PLAYERS, createRun } from '../src/core.mjs?v=652';
 import { buildModels } from '../src/players.mjs';
 import { challengeUrl, readChallenge, scoreSnapshot, fillScoreCard, prepareShare } from '../src/score-card.mjs';
 
@@ -99,4 +99,46 @@ test('same articulated model supports seated preview, run, jump, all kits and di
   } finally {
     delete globalThis.document;
   }
+});
+
+test('coach outfit preserves adult proportions, enlarged shoes and restores old rigs',()=>{
+  const T=runInNewContext(readFileSync(new URL('../assets/three.js',import.meta.url),'utf8')+';THREE');
+  T.TextureLoader.prototype.load=()=>new T.Texture({width:1536,height:1024});
+  const gradient={addColorStop(){}};
+  const context=new Proxy({},{get:()=>()=>gradient});
+  globalThis.document={createElement:()=>({getContext:()=>context})};
+  try{
+    for(const soft of [false,true]){
+      const avatar=buildModels(T,soft).human(new T.Scene());
+      const visibleBounds=(group)=>{
+        const box=new T.Box3();group.updateWorldMatrix(true,true);
+        group.traverseVisible(o=>{if(o.isMesh){
+          o.geometry.computeBoundingBox();
+          box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+        }});
+        return box.getSize(new T.Vector3());
+      };
+      avatar.dress(PLAYERS[0]);avatar.pose(0,0,false,true);
+      const oldShoe=visibleBounds(avatar.legs[0].foot);
+      const oldHead=visibleBounds(avatar.head);
+      avatar.dress(PLAYERS[6]);avatar.pose(0,0,false,true);
+      const newShoe=visibleBounds(avatar.legs[0].foot);
+      const newHead=visibleBounds(avatar.head);
+      assert.ok(newShoe.z>oldShoe.z*1.65,'coach has an extra long loafer');
+      assert.ok(newShoe.x>oldShoe.x*1.45,'coach has an extra wide loafer');
+      assert.ok(newHead.y<oldHead.y*.65,'coach has adult rather than baby-like proportions');
+      assert.equal(avatar.spine.position.y,1.03);
+      assert.equal(avatar.legs[0].shin.position.y,-.49);
+      for (const phase of [0,1,2,3]){
+        avatar.pose(phase,.0,false,false);
+        avatar.root.updateMatrixWorld();
+        avatar.root.traverseVisible(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
+      }
+      avatar.dress(PLAYERS[0]);avatar.pose(0,0,false,true);
+      const restored=visibleBounds(avatar.legs[0].foot);
+      assert.ok(restored.distanceTo(oldShoe)<1e-7);
+      assert.ok(visibleBounds(avatar.head).distanceTo(oldHead)<1e-7);
+      assert.equal(avatar.spine.position.y,.725);
+    }
+  }finally{delete globalThis.document;}
 });

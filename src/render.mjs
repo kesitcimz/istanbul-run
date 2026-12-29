@@ -1,9 +1,9 @@
-import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=651';
-import { buildModels } from './players.mjs?v=651';
-import { stadium } from './stadium.mjs?v=651';
-import { matchObjects, laneX } from './objects.mjs?v=651';
+import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=652';
+import { buildModels } from './players.mjs?v=652';
+import { stadium } from './stadium.mjs?v=652';
+import { matchObjects, laneX } from './objects.mjs?v=652';
 import { MeshRenderer } from './software.mjs?v=60';
-import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=651';
+import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=652';
 
 export function createView(target, quality, portrait) {
   const T = window.THREE,
@@ -75,6 +75,12 @@ export function createView(target, quality, portrait) {
       canvasNode = fallback;
     });
   let canvasNode = canvas;
+  const coachPhoto=document.createElement('img');
+  coachPhoto.className='coach-reference';
+  coachPhoto.src=new URL('../assets/okan-buruk.webp',import.meta.url).href;
+  coachPhoto.alt='';
+  coachPhoto.draggable=false;
+  portrait.append(coachPhoto);
   const setup = buildModels(T, soft);
   const light = (view, color, intensity, x, y, z) => {
     const l = new T.DirectionalLight(color, intensity);
@@ -119,6 +125,8 @@ export function createView(target, quality, portrait) {
   }
   function preview(t, selected, outfit) {
     mount(true);
+    const coach = !!PLAYERS[selected].coach;
+    portrait.classList.toggle('coach-selected',coach);
     if (!setup.ready() || (dirty && !resize())) return;
     wear(selected, outfit);
     if (oldPreview !== selected) {
@@ -127,7 +135,6 @@ export function createView(target, quality, portrait) {
     }
     const turn = Math.exp(-6 * (t - change));
     hero.idle(t, 0.064 + 0.05 * turn);
-    const coach = !!PLAYERS[selected].coach;
     matchBall.visible = !coach;
     hero.root.rotation.y = Math.PI + (coach ? 0.22 : 0.056) - 0.34 * turn;
     matchBall.rotation.set(0.35, 0.26 + 0.085 * Math.sin(2.53 * t), 0.17);
@@ -136,7 +143,7 @@ export function createView(target, quality, portrait) {
     const z = Math.max(4.42, 3.32 / camera.aspect);
     camera.position.set(0, 1.3, z);
     camera.lookAt(0, coach ? 1.18 : 0.948, 0);
-    render(lobby, studio);
+    if (!coach) render(lobby, studio);
   }
   function init() {
     if (track) return;
@@ -251,9 +258,9 @@ export function createView(target, quality, portrait) {
         arm.fore.rotation.set(.17+.55*touch*(1-release),0,0);
       }
       const f = reduced ? 1 : smooth(cinema,0,.22);
-      const distance = phone ? Math.max(5.5,2.7/camera.aspect) : 4.8;
-      camera.position.lerp(landing.set(look+distance*.8,2.35,distance*.64),f);
-      camera.lookAt(aiming.set(look*.18,1.12,-12).lerp(landing.set(look+.2+fall*.32,1.12-.34*fall,0),f));
+      const distance = phone ? Math.max(6.8,3.5/camera.aspect) : 6.4;
+      camera.position.lerp(landing.set(look+distance*.7,2.7,distance*.74),f);
+      camera.lookAt(aiming.set(look*.18,1.12,-12).lerp(landing.set(look+.17+fall*.72,1.15-.30*fall,-.32*fall),f));
     } else if (cinema) {
       const f = reduced ? 1 : T.MathUtils.smoothstep(cinema, 0, 0.48);
       const rush = T.MathUtils.smoothstep(cinema, 0.18, 0.95);
