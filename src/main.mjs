@@ -113,11 +113,19 @@ function choose(d) {
   selected = (selected + d + PLAYERS.length) % PLAYERS.length;
   theme();
 }
-function rankRow(parent, name, score, sub) {
+function rankRow(parent, name, score, sub, verified = false) {
   const r = node('div', undefined, 'rank-row'),
     a = node('div'),
     b = node('b', number(score));
-  a.append(node('span', name));
+  const label = node('span', name);
+  if (verified) {
+    const check = node('span', '✓', 'rank-verified');
+    check.setAttribute('role', 'img');
+    check.setAttribute('aria-label', 'Yönetici onaylı kayıt');
+    check.title = 'Yönetici onaylı kayıt';
+    label.append(check);
+  }
+  a.append(label);
   if (sub) a.append(node('div', sub, 'hint'));
   r.append(a, b);
   parent.append(r);
@@ -198,11 +206,16 @@ function menuData() {
 function drawRows(rows, personal = false) {
   $('ranks').replaceChildren();
   if (!rows.length) $('ranks').append(node('p', 'Henüz kayıtlı skor yok. İlk koşunu tamamla!', 'hint'));
+  // The public API exposes name, team and score, not a stable account ID. Mark only the selected unique record.
+  const matches = !personal && period !== 'local'
+    ? rows.filter(r => r.name === 'Admin' && teamName(r.team) === 'Galatasaray' && Number(r.score) === 49772)
+    : [];
   rows.forEach((r, i) => {
     const text = personal
       ? teamName(r.team) + ' · ' + new Date(r.started).toLocaleDateString('tr-TR')
       : teamName(r.team);
-    rankRow($('ranks'), personal ? r.name : i + 1 + '. ' + r.name, r.score, text);
+    rankRow($('ranks'), personal ? r.name : i + 1 + '. ' + r.name, r.score, text,
+      matches.length === 1 && r === matches[0]);
   });
 }
 async function scores(probe = false) {
