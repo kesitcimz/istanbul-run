@@ -7,12 +7,11 @@ export function coachOutfit(T, tools, {body, spine, arms, legs, skin, inner}) {
   // Subtle fabric shading, shoulder seams and soft diagonal folds.
   const cloth = texture((c,w,h)=>{
     c.fillStyle='#222327'; c.fillRect(0,0,w,h);
-    for (let i=0;i<9;i++){
-      const y=(i+.6)*h/10;
-      const g=c.createLinearGradient(0,y,0,y+h*.06);
-      g.addColorStop(0,'#08090b00'); g.addColorStop(.35,'#08090b4a');
-      g.addColorStop(.7,'#68697025'); g.addColorStop(1,'#08090b00');
-      c.fillStyle=g; c.fillRect(0,y,w,h*.065);
+    // A few quiet, irregular folds, not repeating horizontal stripes.
+    for (const [x,y,r,shade] of [[.15,.70,.26,'#08090b20'],[.64,.87,.22,'#08090b24'],[.89,.37,.17,'#08090b1d'],[.41,.31,.23,'#7778800d']]){
+      const g=c.createRadialGradient(x*w,y*h,1,x*w,y*h,r*w);
+      g.addColorStop(0,shade); g.addColorStop(1,'#00000000');
+      c.fillStyle=g; c.fillRect(0,0,w,h);
     }
     c.fillStyle='#0c0d11'; c.fillRect(0,h-5,w,2);
     c.fillStyle='#77788035'; c.fillRect(0,h-3,w,1);
@@ -62,7 +61,7 @@ export function coachOutfit(T, tools, {body, spine, arms, legs, skin, inner}) {
     // Extra large black leather loafer, raised collar and ridged platform sole.
     // The heel and toe are intentionally much larger than the other players.
     // Shoe length ~.82 world units; calf diameter ~.22.
-    mesh(form([[-.13,.212,.38,-.13],[-.119,.222,.408,-.13],[-.082,.219,.403,-.13],[-.063,.211,.397,-.13]],outsole,foot,36));
+    mesh(form([[-.140,0,0,-.13],[-.139,.206,.374,-.13],[-.13,.212,.38,-.13],[-.119,.222,.408,-.13],[-.082,.219,.403,-.13],[-.063,.211,.397,-.13]],outsole,foot,36));
     mesh(form([[-.069,.211,.399,-.13],[-.054,.215,.40,-.13],[-.043,.208,.391,-.13]],welt,foot,36));
     mesh(form([[-.045,.207,.39,-.13],[-.004,.212,.388,-.13],[.035,.205,.345,-.094],[.071,.193,.28,-.042],[.116,.158,.182,.024],[.135,.141,.133,.052]],leather,foot,36));
     // Raised vamp, tongue and the distinctive broad loafer strap.

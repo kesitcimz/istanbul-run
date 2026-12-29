@@ -1,9 +1,9 @@
-import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=652';
-import { buildModels } from './players.mjs?v=652';
-import { stadium } from './stadium.mjs?v=652';
-import { matchObjects, laneX } from './objects.mjs?v=652';
+import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=653';
+import { buildModels } from './players.mjs?v=653';
+import { stadium } from './stadium.mjs?v=653';
+import { matchObjects, laneX } from './objects.mjs?v=653';
 import { MeshRenderer } from './software.mjs?v=60';
-import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=652';
+import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=653';
 
 export function createView(target, quality, portrait) {
   const T = window.THREE,
@@ -240,7 +240,7 @@ export function createView(target, quality, portrait) {
       player.root.rotation.y = yaw;
       player.body.scale.set(1,1,1);
       player.body.rotation.set(-1.48*fall, 0, .12*fall);
-      player.body.position.set(0,.42*fall,0);
+      player.body.position.set(0,.18*fall+.06*Math.sin(Math.PI*fall),0);
       player.root.position.set(look + 1.12*fall,0,-.87*fall);
       for (let i=0;i<2;i++) {
         const side = i ? 1 : -1;
