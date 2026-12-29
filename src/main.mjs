@@ -1,4 +1,5 @@
 import { mountAdmin } from './admin-panel.mjs?v=656';
+import { mountPenalty } from './penalty.mjs?v=658';
 import {
   createRun,
   step,
@@ -584,6 +585,7 @@ function loop(now) {
     state === 'menu' &&
     !document.hidden &&
     !$('drawer').open &&
+    !$('penalty-dialog')?.open &&
     now - lastPreview > (reduced.matches ? 240 : 1000 / 28)
   ) {
     view.preview(reduced.matches ? 0 : now / 1000, selected, p.outfit);
@@ -790,6 +792,20 @@ $('share').onclick = async () => {
 
 view = createView($('game'), p.settings.quality, $('portrait'));
 mountAdmin(() => { openPanel('settings'); $('admin-embedded').scrollIntoView({block:'start'}); });
+if ($('penalty-start')) mountPenalty(() => {
+  if (starting || state !== 'menu' || $('drawer').open) return null;
+  const name = $('username').value.trim().normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0,20);
+  if (!name || /^(misafir|guest)$/.test(name.toLocaleLowerCase('tr-TR').replace(/ı/g,'i'))) {
+    $('username').setCustomValidity('Lütfen geçerli bir oyuncu adı gir.');
+    $('username').reportValidity();
+    $('username').focus();
+    return null;
+  }
+  p.name = name;
+  $('username').value = name;
+  persist(p);
+  return { selected, outfit:p.outfit, quality:p.settings.quality };
+});
 theme();
 menuData();
 sync();
