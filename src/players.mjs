@@ -6,6 +6,7 @@ export function buildModels(T, soft) {
   const heads = chibiHeads(T, soft);
 
   function kit(player, outfit) {
+    if (player.keeper) return { a: '#159447', b: '#073b29', boots: '#e7f0e9' };
     if (player.coach) return {a: "#191a1d", b: "#242529", boots: "#141518"};
     const t = TEAMS[player.team];
     if (outfit === 'bosporus') return { a: '#073c54', b: '#36efcb', boots: '#41ffce' };
@@ -156,7 +157,7 @@ export function buildModels(T, soft) {
       (c, w, h) => {
         const home = outfit === 'classic' || outfit === 'gold';
         const sea = outfit === 'bosporus';
-        const dark = sea ||
+        const dark = player.keeper || sea ||
           outfit === 'cup' || ref || outfit === 'night' || (player.team === 2 && outfit === 'away');
         c.fillStyle = ref ? '#111821' : kitColors.a;
         c.fillRect(0, 0, w, h);
@@ -192,7 +193,7 @@ export function buildModels(T, soft) {
           c.fillRect(0, 456, w, 10);
         }
         if (!ref && !home) {
-          c.fillStyle = sea ? kitColors.b : outfit === 'cup' ? '#eabb56' : TEAMS[player.team].primary;
+          c.fillStyle = player.keeper ? kitColors.b : sea ? kitColors.b : outfit === 'cup' ? '#eabb56' : TEAMS[player.team].primary;
           c.fillRect(0, 45, w, 11);
           c.fillRect(0, h - 25, w, 12);
         }
@@ -200,7 +201,7 @@ export function buildModels(T, soft) {
         if (!ref) {
           const label = player.shirt || player.name.toUpperCase();
           c.textAlign = 'center';
-          c.fillStyle = sea ? '#06354b' : dark ? '#101927' : player.team === 0 && home ? kitColors.b : kitColors.a;
+          c.fillStyle = player.keeper ? kitColors.a : sea ? '#06354b' : dark ? '#101927' : player.team === 0 && home ? kitColors.b : kitColors.a;
           c.fillRect(157, 0, 198, 462);
           c.fillStyle = sea ? kitColors.b : player.team === 0 && home ? '#fff' : ink;
           c.font = '900 36px Arial';
