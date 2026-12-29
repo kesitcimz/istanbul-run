@@ -1,4 +1,4 @@
-import { mountAdmin } from './admin-panel.mjs?v=655';
+import { mountAdmin } from './admin-panel.mjs?v=656';
 import {
   createRun,
   step,
@@ -14,7 +14,7 @@ import {
   objective,
   pursuit,
   CUP_DISTANCE
-} from './core.mjs?v=655';
+} from './core.mjs?v=656';
 import {
   loadProfile,
   persist,
@@ -23,14 +23,14 @@ import {
   equip,
   OUTFITS,
   teamName
-} from './profile.mjs?v=655';
-import { missionUI } from './mission-ui.mjs?v=655';
-import { createView } from './render.mjs?v=655';
-import { MatchAudio } from './audio.mjs?v=655';
-import { broadcast } from './broadcast.mjs?v=655';
-import * as cloud from './cloud.mjs?v=655';
+} from './profile.mjs?v=656';
+import { missionUI } from './mission-ui.mjs?v=656';
+import { createView } from './render.mjs?v=656';
+import { MatchAudio } from './audio.mjs?v=656';
+import { broadcast } from './broadcast.mjs?v=656';
+import * as cloud from './cloud.mjs?v=656';
 
-import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=655';
+import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=656';
 
 const $ = (id) => document.getElementById(id);
 const live = broadcast($);
@@ -154,7 +154,7 @@ function connection(status = onlineAvailable) {
   $('online').dataset.off = String(!on || status === false);
   $('online').firstElementChild.className = on && status !== false ? 'icon-globe' : 'icon-cloud-off';
   $('privacy').textContent = on
-    ? 'Adın, takımın ve skorun herkese açık. Giriş ve gizlilik bilgileri Ayarlar’da.'
+    ? 'Adın, takımın ve skorun herkese açık. Maskelenmiş ağ kaydı ve gizlilik bilgileri Ayarlar’da.'
     : 'Skor yalnızca bu cihazda tutulur.';
 }
 function menuData() {

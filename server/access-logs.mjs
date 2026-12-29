@@ -3,7 +3,7 @@ export const ACCESS_WINDOW = 14 * 86400000;
 export const ACCESS_SCHEMA = `CREATE TABLE IF NOT EXISTS access_logs(
   id TEXT PRIMARY KEY NOT NULL, owner TEXT NOT NULL, name TEXT NOT NULL,
   player INTEGER NOT NULL, started INTEGER NOT NULL, consent INTEGER NOT NULL,
-  ip TEXT, device TEXT, browser TEXT, os TEXT, city TEXT, country TEXT
+  ip TEXT, device TEXT, browser TEXT, os TEXT, city TEXT, country TEXT, network TEXT
 ); CREATE INDEX IF NOT EXISTS access_started ON access_logs(started);
 CREATE INDEX IF NOT EXISTS access_owner ON access_logs(owner);`;
 
@@ -26,6 +26,22 @@ function ipOf(v) {
   }
   return null;
 }
+// Keep only a coarse network prefix for routine security logging. Do not
+// retain the host portion unless the player separately permits full details.
+export function maskNetwork(value) {
+  const ip=ipOf(value);
+  if(!ip)return null;
+  if(ip.includes('.'))return ip.split('.').slice(0,3).map(Number).join('.')+'.0/24';
+  try{
+    const normalized=new URL('http://['+ip+']/').hostname.slice(1,-1);
+    const halves=normalized.split('::');
+    const left=halves[0]?halves[0].split(':'):[];
+    const right=halves.length===2&&halves[1]?halves[1].split(':'):[];
+    const parts=halves.length===2?[...left,...Array(8-left.length-right.length).fill('0'),...right]:left;
+    if(parts.length!==8)return null;
+    return parts.slice(0,3).map(x=>parseInt(x,16).toString(16)).join(':')+'::/48';
+  }catch{return null;}
+}
 export function accessDetails(req, consent, address) {
   if (!consent) return [null,null,null,null,null,null];
   const ua = req.headers.get('user-agent') || '';
@@ -44,8 +60,9 @@ export function accessDetails(req, consent, address) {
 }
 export function accessInsert(db, req, data, id, principal, name, now, address) {
   const consent = data.telemetry === true;
-  return db.prepare(`INSERT INTO access_logs(id,owner,name,player,started,consent,ip,device,browser,os,city,country)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).bind(id,principal,name,data.player,now,Number(consent),...accessDetails(req,consent,address));
+  const network=maskNetwork(address || req.headers.get('cf-connecting-ip'));
+  return db.prepare(`INSERT INTO access_logs(id,owner,name,player,started,consent,ip,device,browser,os,city,country,network)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(id,principal,name,data.player,now,Number(consent),...accessDetails(req,consent,address),network);
 }
 export function accessPurge(db,now) {
   return db.prepare('DELETE FROM access_logs WHERE started<?').bind(now-ACCESS_WINDOW);
@@ -78,15 +95,15 @@ async function readOverview(req,db,now){
   const since=now-days*86400000;
   const term='%'+q+'%';
   try {
-    const where=`started>=? AND (lower(name) LIKE ? ESCAPE '\\' OR lower(COALESCE(ip,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(device,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(os,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(city,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(country,'')) LIKE ? ESCAPE '\\')`;
-    const args=[since,...Array(6).fill(term)];
+    const where=`started>=? AND (lower(name) LIKE ? ESCAPE '\\' OR lower(COALESCE(ip,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(network,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(device,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(os,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(city,'')) LIKE ? ESCAPE '\\' OR lower(COALESCE(country,'')) LIKE ? ESCAPE '\\')`;
+    const args=[since,...Array(7).fill(term)];
     const [,stats,count,rows] = await db.batch([
       accessPurge(db,now),
       db.prepare('SELECT COUNT(*) AS visits, COUNT(DISTINCT owner) AS players, COALESCE(SUM(consent),0) AS consented, COALESCE(SUM(CASE WHEN started>=? THEN 1 ELSE 0 END),0) AS last24 FROM access_logs WHERE started>=?').bind(now-86400000,since),
       db.prepare('SELECT COUNT(*) AS total FROM access_logs WHERE '+where).bind(...args),
-      db.prepare('SELECT id,name,player,started,consent,ip,device,browser,os,city,country FROM access_logs WHERE '+where+' ORDER BY started DESC,id DESC LIMIT 50 OFFSET ?').bind(...args,(page-1)*50)
+      db.prepare('SELECT id,name,player,started,consent,ip,device,browser,os,city,country,network FROM access_logs WHERE '+where+' ORDER BY started DESC,id DESC LIMIT 50 OFFSET ?').bind(...args,(page-1)*50)
     ]);
-    return json({stats:stats.results[0],total:count.results[0].total,page,pageSize:50,rows:rows.results});
+    return json({stats:stats.results[0],total:count.results[0].total,page,pageSize:50,rows:rows.results.map(r=>({...r,network:r.network||maskNetwork(r.ip)}))});
   } catch { return json({error:'Giriş kayıtlarına ulaşılamıyor'},503); }
 }
 

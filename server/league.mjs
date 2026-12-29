@@ -46,6 +46,7 @@ export function createLeague({
     }
   }
   sql.exec(ACCESS_SCHEMA);
+  if (!sql.prepare("PRAGMA table_info(access_logs)").all().some(col=>col.name==="network")) sql.exec("ALTER TABLE access_logs ADD COLUMN network TEXT");
   const db = sqliteAdapter(sql),
     handle = scoreAPI({ allowedOrigin, clock });
   const server = http.createServer(async (req, res) => {

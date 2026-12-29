@@ -1,5 +1,5 @@
 import { API_BASE } from './config.mjs?v=60';
-import { PLAYERS, TEAMS } from './core.mjs?v=655';
+import { PLAYERS, TEAMS } from './core.mjs?v=656';
 
 const privateSite='https://kesitcimz-istanbul-run-admin.lastname4.chatgpt.site/?return=game';
 let grant='';
@@ -47,15 +47,15 @@ export function mountAdmin(open){
       card.append(node('p','Geçmiş profil kaydı; IP ve konum bilgisi bu görünümde yer almaz.','hint'));
     }else{
       card.append(node('p',character||'Karakter bilgisi yok','admin-record-detail'));
-      if(item.consent){
-        const grid=node('div',null,'admin-details');
-        const details=[['Cihaz',[item.device,item.browser,item.os].filter(Boolean).join(' · ')||'Bilinmiyor'],
-          ['Bağlantı IP’si',item.ip||'Bilinmiyor'],['Yaklaşık konum',[item.city,country(item.country)].filter(Boolean).join(', ')||'Bilinmiyor']];
-        for(const [name,value] of details){
-          const cell=node('div',null);cell.append(node('small',name),node('span',value));grid.append(cell);
-        }
-        card.append(grid);
-      }else card.append(node('p','Bağlantı ayrıntısı paylaşılmadı.','hint'));
+      const grid=node('div',null,'admin-details');
+      const details=[['Maskelenmiş ağ',item.network||'Bilinmiyor']];
+      if(item.consent)details.push(['Cihaz',[item.device,item.browser,item.os].filter(Boolean).join(' · ')||'Bilinmiyor'],
+          ['Tam bağlantı IP’si',item.ip||'Bilinmiyor'],['Yaklaşık konum',[item.city,country(item.country)].filter(Boolean).join(', ')||'Bilinmiyor']);
+      for(const [name,value] of details){
+        const cell=node('div',null);cell.append(node('small',name),node('span',value));grid.append(cell);
+      }
+      card.append(grid);
+      if(!item.consent)card.append(node('p','Tam IP, cihaz ve konum paylaşılmadı.','hint'));
     }
     return card;
   }
@@ -84,9 +84,9 @@ export function mountAdmin(open){
   }
   function switchView(v){
     view=v;page=1;search.value='';current.setAttribute('aria-pressed',String(v==='visits'));historical.setAttribute('aria-pressed',String(v==='history'));
-    search.placeholder=v==='history'?'Oyuncu adı ara':'Oyuncu, IP veya şehir ara';
+    search.placeholder=v==='history'?'Oyuncu adı ara':'Oyuncu, ağ, IP veya şehir ara';
     days.hidden=v==='history';
-    $('admin-note').textContent=v==='history'?'Önceden kaydedilmiş oyuncuların en son mevcut koşu veya skor kaydı gösterilir. Daha önce hiç kaydedilmeyen ziyaretler ve eski IP/konum bilgileri getirilemez.':'Son 14 günlük çevrimiçi koşular. IP ve yaklaşık konum yalnızca açık izinle ve sunucu bilgiyi sağlıyorsa gösterilir.';
+    $('admin-note').textContent=v==='history'?'Önceden kaydedilmiş oyuncuların en son mevcut koşu veya skor kaydı gösterilir. Daha önce hiç kaydedilmeyen ziyaretler ve eski IP/konum bilgileri getirilemez.':'Son 14 günlük çevrimiçi koşular. Maskelenmiş ağ sunucu sağladığında gösterilir. Tam IP, cihaz ve yaklaşık konum yalnızca oyuncu izin verdiğinde görünür.';
     load();
   }
   enter.onclick=()=>location.assign(privateSite);

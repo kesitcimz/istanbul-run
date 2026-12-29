@@ -8,9 +8,9 @@
     <link rel="preload" href="./assets/chibi.webp" as="image" />
     <link rel="preload" href="./assets/chibi-back.webp" as="image" />
     <link rel="preload" href="./assets/bogaz.webp" as="image" />
-    <link rel="stylesheet" href="./src/style.css?v=655" />
+    <link rel="stylesheet" href="./src/style.css?v=656" />
     <script defer src="./assets/three.js"></script>
-    <script type="module" src="./src/main.mjs?v=655"></script>
+    <script type="module" src="./src/main.mjs?v=656"></script>
   </head>
   <body>
     <div id="game" role="img" aria-label="İstanbul futbol koşu sahası"></div>
@@ -73,7 +73,7 @@
             <div class="sync">
               <button id="online" type="button" data-tab="settings">
                 <i class="icon-globe"></i><span id="network" role="status">Bağlanıyor…</span></button
-              ><span id="privacy">Adın, takımın ve skorun herkese açık. Giriş ve gizlilik bilgileri Ayarlar’da.</span>
+              ><span id="privacy">Adın, takımın ve skorun herkese açık. Maskelenmiş ağ kaydı ve gizlilik bilgileri Ayarlar’da.</span>
             </div>
           </form>
         </section>
@@ -214,12 +214,12 @@
         </details>
         <div class="privacy-settings">
           <h3>Gizlilik</h3>
-          <p class="hint">Çevrimiçi koşu başlatıldığında oyuncu adın ve başlangıç zamanın yöneticiye kaydedilir.</p>
+          <p class="hint">Çevrimiçi koşularda adın, başlangıç zamanın ve güvenlik için maskelenmiş ağ adresin yöneticiye kaydedilir (14 gün). Tam IP adresin bu temel kayıtta saklanmaz.</p>
           <label id="access-consent" class="access-consent">
             <input type="checkbox" id="visit-consent" />
-            <span>IP, cihaz/tarayıcı ve yaklaşık şehir/ülke bilgilerimi yöneticiyle isteğe bağlı paylaş (14 günlük giriş geçmişi).</span>
+            <span>Tam IP, cihaz/tarayıcı ve yaklaşık şehir/ülke bilgilerimi yöneticiyle isteğe bağlı paylaş (14 günlük giriş geçmişi).</span>
           </label>
-          <p class="hint">Kapalıyken bağlantı ayrıntıları kaydedilmez. Her zaman değiştirebilirsin.</p>
+          <p class="hint">Kapalıyken tam IP, cihaz ve konum kaydedilmez; yalnızca maskelenmiş ağ kaydı tutulur. Her zaman değiştirebilirsin.</p>
         </div>
         <section id="admin-embedded" class="admin-embedded" aria-labelledby="admin-title">
           <h3 id="admin-title">Yönetim paneli</h3>
