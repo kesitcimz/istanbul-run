@@ -35,9 +35,10 @@ function makeScene(T,original,quality){
  let seed=71819;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const turf=m.texture((c,w,h)=>{c.fillStyle='#387849';c.fillRect(0,0,w,h);for(let i=0;i<27000;i++){const v=rand();c.fillStyle=v<.38?'#6ba15b':v<.72?'#235e38':'#488d45';c.globalAlpha=.55;c.fillRect(rand()*w,rand()*h,1+rand()*2,1+rand()*4)}c.globalAlpha=1},512,512);
  turf.wrapS=turf.wrapT=T.RepeatWrapping;turf.repeat.set(10,12);
- ground(44,44,mat(0xffffff,{map:turf}),0,-8);
- const turfStripe=mat(0x55934f,{transparent:true,opacity:.24,depthWrite:false});
- for(let z=-25;z<14;z+=4)ground(40,2,turfStripe,0,z,.009);
+ // Segment the pitch so the software renderer never loses a huge triangle at the near plane.
+ const grassA=mat(0xffffff,{map:turf}),grassB=mat(0xc2d9a9,{map:turf});
+ for(let j=0;j<20;j++){const z=-30+j*2;ground(44,2,j%2?grassA:grassB,0,z);}
+
  const white=mat(0xf4fff1),stripe=(x,z,w,d)=>ground(w,d,white,x,z,.025);
  stripe(0,Z,38,.075);stripe(0,Z+5.5,18.32,.075);stripe(-9.16,Z+2.75,.075,5.5);stripe(9.16,Z+2.75,.075,5.5);stripe(0,Z+16.5,40.32,.075);
  const mark=new T.Mesh(new T.CircleGeometry(.105,24),white);mark.rotation.x=-Math.PI/2;mark.position.set(0,.035,0);scene.add(mark);
