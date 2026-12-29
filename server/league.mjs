@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname, extname } from 'node:path';
-import { ACCESS_SCHEMA, adminOverview } from './access-logs.mjs';
+import { ACCESS_SCHEMA, adminOverview, issueGameGrant, gameAdminOverview } from './access-logs.mjs';
 import { scoreAPI } from './score-api.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -60,6 +60,8 @@ export function createLeague({
         const request = new Request(url, init);
         const reply = url.pathname === "/api/admin/overview"
           ? await adminOverview(request, db, adminToken, clock())
+          : url.pathname === "/api/admin/game-grant" ? await issueGameGrant(request,adminToken,clock())
+          : url.pathname === "/api/admin/game-overview" ? await gameAdminOverview(request,db,adminToken,clock())
           : await handle(request, db, req.socket.remoteAddress);
         res.writeHead(reply.status, Object.fromEntries(reply.headers));
         res.end(Buffer.from(await reply.arrayBuffer()));

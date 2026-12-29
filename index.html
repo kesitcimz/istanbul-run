@@ -8,9 +8,9 @@
     <link rel="preload" href="./assets/chibi.webp" as="image" />
     <link rel="preload" href="./assets/chibi-back.webp" as="image" />
     <link rel="preload" href="./assets/bogaz.webp" as="image" />
-    <link rel="stylesheet" href="./src/style.css?v=654" />
+    <link rel="stylesheet" href="./src/style.css?v=655" />
     <script defer src="./assets/three.js"></script>
-    <script type="module" src="./src/main.mjs?v=654"></script>
+    <script type="module" src="./src/main.mjs?v=655"></script>
   </head>
   <body>
     <div id="game" role="img" aria-label="İstanbul futbol koşu sahası"></div>
@@ -73,12 +73,8 @@
             <div class="sync">
               <button id="online" type="button" data-tab="settings">
                 <i class="icon-globe"></i><span id="network" role="status">Bağlanıyor…</span></button
-              ><span id="privacy">Adın, takımın ve skorun herkese açık; çevrimiçi koşu başlangıcın yöneticiye kaydedilir.</span>
+              ><span id="privacy">Adın, takımın ve skorun herkese açık. Giriş ve gizlilik bilgileri Ayarlar’da.</span>
             </div>
-            <label id="access-consent" class="access-consent">
-              <input type="checkbox" id="visit-consent" />
-              <span>İsteğe bağlı: IP, cihaz/tarayıcı ve yaklaşık şehir/ülke bilgilerimi yöneticiyle paylaş (14 günlük giriş geçmişi).</span>
-            </label>
           </form>
         </section>
         <nav class="tabbar" aria-label="Oyun menüsü">
@@ -216,6 +212,41 @@
           <button class="secondary" id="restore">Skorlarımı getir</button>
           <p class="hint" id="restore-info" role="status"></p>
         </details>
+        <div class="privacy-settings">
+          <h3>Gizlilik</h3>
+          <p class="hint">Çevrimiçi koşu başlatıldığında oyuncu adın ve başlangıç zamanın yöneticiye kaydedilir.</p>
+          <label id="access-consent" class="access-consent">
+            <input type="checkbox" id="visit-consent" />
+            <span>IP, cihaz/tarayıcı ve yaklaşık şehir/ülke bilgilerimi yöneticiyle isteğe bağlı paylaş (14 günlük giriş geçmişi).</span>
+          </label>
+          <p class="hint">Kapalıyken bağlantı ayrıntıları kaydedilmez. Her zaman değiştirebilirsin.</p>
+        </div>
+        <section id="admin-embedded" class="admin-embedded" aria-labelledby="admin-title">
+          <h3 id="admin-title">Yönetim paneli</h3>
+          <button type="button" class="secondary" id="admin-enter">Yönetici girişi</button>
+          <p id="admin-status" class="hint" role="status">Yalnızca oyun sahibi.</p>
+          <div id="admin-content" hidden>
+            <div class="admin-actions">
+              <button type="button" class="secondary" id="admin-current" aria-pressed="true">Girişler</button>
+              <button type="button" class="secondary" id="admin-history" aria-pressed="false">Geçmiş oyuncular</button>
+            </div>
+            <div class="admin-filters">
+              <input id="admin-search" type="search" placeholder="Oyuncu veya IP ara" aria-label="Girişlerde ara" maxlength="100" />
+              <select id="admin-days" aria-label="Giriş kayıtları tarih aralığı">
+                <option value="14">14 gün</option><option value="7">7 gün</option><option value="1">24 saat</option>
+              </select>
+              <button class="secondary" type="button" id="admin-refresh">Yenile</button>
+            </div>
+            <div class="admin-metrics" id="admin-metrics"></div>
+            <div id="admin-rows" class="admin-rows" aria-live="polite"></div>
+            <div class="admin-pagination">
+              <button class="secondary" type="button" id="admin-prev">Önceki</button><span id="admin-page"></span>
+              <button class="secondary" type="button" id="admin-next">Sonraki</button>
+            </div>
+            <p class="hint" id="admin-note"></p>
+            <button type="button" class="secondary" id="admin-exit">Yönetimden çık</button>
+          </div>
+        </section>
       </section>
       <section class="panel" id="help" hidden>
         <h2>Nasıl oynanır?</h2>

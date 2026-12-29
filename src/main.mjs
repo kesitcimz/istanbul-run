@@ -1,3 +1,4 @@
+import { mountAdmin } from './admin-panel.mjs?v=655';
 import {
   createRun,
   step,
@@ -13,7 +14,7 @@ import {
   objective,
   pursuit,
   CUP_DISTANCE
-} from './core.mjs?v=654';
+} from './core.mjs?v=655';
 import {
   loadProfile,
   persist,
@@ -22,14 +23,14 @@ import {
   equip,
   OUTFITS,
   teamName
-} from './profile.mjs?v=654';
-import { missionUI } from './mission-ui.mjs?v=654';
-import { createView } from './render.mjs?v=654';
-import { MatchAudio } from './audio.mjs?v=654';
-import { broadcast } from './broadcast.mjs?v=654';
-import * as cloud from './cloud.mjs?v=654';
+} from './profile.mjs?v=655';
+import { missionUI } from './mission-ui.mjs?v=655';
+import { createView } from './render.mjs?v=655';
+import { MatchAudio } from './audio.mjs?v=655';
+import { broadcast } from './broadcast.mjs?v=655';
+import * as cloud from './cloud.mjs?v=655';
 
-import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=654';
+import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=655';
 
 const $ = (id) => document.getElementById(id);
 const live = broadcast($);
@@ -46,6 +47,7 @@ const tips = [
 const p = loadProfile(),
   audio = new MatchAudio(p.settings);
 p.settings.cloud ??= true;
+p.settings.telemetry = p.settings.telemetry === true;
 const missions = missionUI(p, audio, menuData);
 let selected = p.selected,
   s = null,
@@ -152,9 +154,8 @@ function connection(status = onlineAvailable) {
   $('online').dataset.off = String(!on || status === false);
   $('online').firstElementChild.className = on && status !== false ? 'icon-globe' : 'icon-cloud-off';
   $('privacy').textContent = on
-    ? 'Adın, takımın ve skorun herkese açık; çevrimiçi koşu başlangıç zamanı yöneticiye kaydedilir.'
+    ? 'Adın, takımın ve skorun herkese açık. Giriş ve gizlilik bilgileri Ayarlar’da.'
     : 'Skor yalnızca bu cihazda tutulur.';
-  $('access-consent').hidden = !on;
 }
 function menuData() {
   $('cup-count').textContent = number(p.cups) + ' kupa';
@@ -332,6 +333,11 @@ $('stage').addEventListener('pointerup', (e) => {
   if (portraitX !== null && Math.abs(e.clientX - portraitX) > 25) choose(e.clientX < portraitX ? 1 : -1);
   portraitX = null;
 });
+$('visit-consent').checked = p.settings.telemetry;
+$('visit-consent').onchange = () => {
+  p.settings.telemetry = $('visit-consent').checked === true;
+  persist(p);
+};
 for (const key of ['quality', 'music', 'sound', 'crowd', 'commentary', 'map', 'cloud']) {
   const el = $(key);
   if (el.type === 'checkbox') el.checked = p.settings[key];
@@ -770,6 +776,7 @@ $('share').onclick = async () => {
 };
 
 view = createView($('game'), p.settings.quality, $('portrait'));
+mountAdmin(() => { openPanel('settings'); $('admin-embedded').scrollIntoView({block:'start'}); });
 theme();
 menuData();
 sync();

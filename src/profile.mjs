@@ -1,6 +1,6 @@
-import { recordMissions, weekKey } from './missions.mjs?v=654';
-export { dayKey, weekKey } from './missions.mjs?v=654';
-import { PLAYERS, TEAMS, CUP_REWARD, GOLD_REWARD } from './core.mjs?v=654';
+import { recordMissions, weekKey } from './missions.mjs?v=655';
+export { dayKey, weekKey } from './missions.mjs?v=655';
+import { PLAYERS, TEAMS, CUP_REWARD, GOLD_REWARD } from './core.mjs?v=655';
 const KEY = 'istanbulRunV5';
 const read = (key, fallback) => {
   try {
@@ -31,7 +31,7 @@ export function loadProfile() {
     cups: 0,
     unlocked: ['classic'],
     outfit: 'classic',
-    settings: { quality: 'medium', music: true, sound: true, commentary: true, map: 0 },
+    settings: { telemetry: false, quality: 'medium', music: true, sound: true, commentary: true, map: 0 },
     name: '',
     selected: 0,
     ranks: oldRanks(),

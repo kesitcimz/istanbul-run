@@ -18,6 +18,11 @@ test('admin credentials, access consent, search, retention and player deletion',
     assert.equal((await start('With consent',true)).status,201);
     const res=await overview(); assert.equal(res.status,200);
     const result=await res.json();
+    const historical=await (await overview('?view=history')).json();assert.equal(historical.total,1);assert.equal(historical.rows[0].name,'With consent');assert.equal(historical.rows[0].ip,undefined);
+    assert.equal((await fetch(base+'/admin/game-grant',{method:'POST'})).status,401);
+    const grantRes=await fetch(base+'/admin/game-grant',{method:'POST',headers:{Authorization:'Bearer '+token}});assert.equal(grantRes.status,200);const {grant}=await grantRes.json();
+    const game=(g,origin='https://kesitcimz.github.io')=>fetch(base+'/admin/game-overview?view=history',{headers:{Authorization:'Bearer '+g,Origin:origin}});
+    assert.equal((await game(grant)).status,200);assert.equal((await game(grant,'https://example.test')).status,403);assert.equal((await game(grant.slice(0,-1)+(grant.endsWith('0')?'1':'0'))).status,401);
     assert.equal(result.total,2);assert.equal(result.stats.consented,1);assert.equal(result.stats.players,1);
     assert.equal(result.rows[0].device,'Telefon');assert.equal(result.rows[0].ip,null); // local socket; ignore spoofed IP
     assert.equal(result.rows[1].device,null);
@@ -27,6 +32,8 @@ test('admin credentials, access consent, search, retention and player deletion',
     assert.equal((await start('Old visit',true)).status,201);
     now+=ACCESS_WINDOW+1;
     assert.equal((await (await overview()).json()).total,0);
+    assert.equal((await game(grant)).status,401);
+    assert.equal((await (await overview('?view=history')).json()).total,1);
     const publicRes=await (await fetch(base+'/leaderboard')).json();assert.ok(!JSON.stringify(publicRes).includes('ip'));
   }finally{await new Promise(r=>server.close(r));}
 });

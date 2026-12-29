@@ -2281,3 +2281,33 @@ select {
 .access-consent { display:flex; align-items:flex-start; gap:8px; font-size:.69rem; line-height:1.35; color:var(--muted,#acb5c7); text-align:left; }
 .access-consent[hidden] { display:none; }
 .access-consent input { margin:1px 0 0; accent-color:#ffcf51; width:16px; height:16px; flex:0 0 16px; }
+/* Optional privacy preferences and owner-only administration in settings. */
+.privacy-settings,.admin-embedded{margin-top:1rem;border-top:1px solid #73829955;padding-top:.9rem}
+.privacy-settings .access-consent{font-size:.86rem;line-height:1.4;display:flex;align-items:flex-start;gap:10px}
+.privacy-settings .access-consent input{width:20px;height:20px;flex:0 0 20px;margin-top:0}
+.admin-embedded{scroll-margin-top:12px}
+.admin-embedded [hidden]{display:none!important}
+.admin-actions,.admin-filters,.admin-pagination{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.admin-actions{margin-bottom:.6rem}
+.admin-actions button{flex:1}
+.admin-actions button[aria-pressed=true]{background:#f5bc59;color:#17202d;border-color:#f5bc59}
+.admin-filters input{flex:1;min-width:125px;width:auto}
+.admin-filters select{width:auto;min-width:86px}
+.admin-filters button{width:auto}
+.admin-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:.8rem 0}
+.admin-metric{padding:.8rem;background:#111b29;border:1px solid #73829944;border-radius:10px}
+.admin-metric b{display:block;font-size:1.4rem;color:#f5bc59}
+.admin-metric small{font-size:.74rem;color:#bac8dc}
+.admin-rows{display:grid;gap:.55rem;min-width:0}
+.admin-record{padding:.8rem;border:1px solid #73829955;border-radius:10px;background:#101b29;overflow-wrap:anywhere}
+.admin-record-head{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;color:#f7fafc}
+.admin-record-head small{color:#bac8dc;font-size:.72rem;text-align:right;flex:0 0 auto}
+.admin-record-detail{margin:.35rem 0!important;font-size:.79rem;color:#f5bc59}
+.admin-details{display:grid;gap:.5rem;margin-top:.75rem}
+.admin-details div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.25rem .5rem;font-size:.78rem}
+.admin-details small{color:#bac8dc}
+.admin-pagination{justify-content:space-between;margin-top:.8rem}
+.admin-pagination button{width:auto}
+.admin-pagination span{color:#bac8dc;font-size:.78rem}
+.privacy-settings .access-consent input{min-height:20px;min-width:20px;padding:0}
+.admin-actions .secondary,.admin-filters .secondary,.admin-pagination .secondary{margin-block:4px}
