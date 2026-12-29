@@ -10,11 +10,22 @@
     <link rel="preload" href="./assets/bogaz.webp" as="image" />
     <link rel="stylesheet" href="./src/style.css?v=656" />
     <style>
-      #admin-test-public { display: none; margin: .75rem 0; }
-      #league:has(#periods [data-period="all"][aria-pressed="true"]) #admin-test-public { display: block; }
+      .rank-row .rank-verified {
+        display: inline-grid;
+        place-items: center;
+        width: 1.14em;
+        height: 1.14em;
+        margin-left: .35em;
+        border-radius: 50%;
+        background: #159bea;
+        color: #fff;
+        font: bold .85em/1 system-ui, sans-serif;
+        vertical-align: .08em;
+        box-shadow: 0 0 .4em #159bea55;
+      }
     </style>
     <script defer src="./assets/three.js"></script>
-    <script type="module" src="./src/main.mjs?v=656"></script>
+    <script type="module" src="./src/main.mjs?v=657"></script>
   </head>
   <body>
     <div id="game" role="img" aria-label="İstanbul futbol koşu sahası"></div>
@@ -109,20 +120,6 @@
           </button>
         </div>
         <div id="teams"></div>
-        <section class="admin-record" id="admin-test-public" aria-labelledby="public-test-title">
-          <div class="admin-record-head">
-            <strong id="public-test-title">Yönetici test rekoru</strong>
-            <small style="color:#f5bc59;font-weight:bold">TEST · YARIŞMA DIŞI</small>
-          </div>
-          <div class="rank-row">
-            <div>
-              <span>1. Ozgur Baba (Admin)</span>
-              <div class="hint">Galatasaray · Osimhen</div>
-            </div>
-            <b>251.307</b>
-          </div>
-          <p class="hint">Örnek birincilik. Bu test puanı gerçek çevrimiçi sıralamaya dahil değildir.</p>
-        </section>
         <div id="ranks"></div>
       </section>
       <section class="panel" id="missions" hidden>
@@ -244,20 +241,6 @@
           <button type="button" class="secondary" id="admin-enter">Yönetici girişi</button>
           <p id="admin-status" class="hint" role="status">Yalnızca oyun sahibi.</p>
           <div id="admin-content" hidden>
-            <section class="admin-record" aria-labelledby="admin-test-title" style="margin-bottom:.8rem">
-              <div class="admin-record-head">
-                <strong id="admin-test-title">Yönetici test rekoru</strong>
-                <small style="color:#f5bc59;font-weight:bold">TEST</small>
-              </div>
-              <div class="rank-row">
-                <div>
-                  <span>1. Ozgur Baba (Admin)</span>
-                  <div class="hint">Galatasaray · Osimhen</div>
-                </div>
-                <b>251.307</b>
-              </div>
-              <p class="hint">Örnek birincilik senaryosu. Bu test puanı gerçek çevrimiçi sıralamaya kaydedilmez ve oyuncuların sırasını etkilemez.</p>
-            </section>
             <div class="admin-actions">
               <button type="button" class="secondary" id="admin-current" aria-pressed="true">Girişler</button>
               <button type="button" class="secondary" id="admin-history" aria-pressed="false">Geçmiş oyuncular</button>
