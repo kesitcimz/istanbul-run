@@ -1,4 +1,4 @@
-import { HZ, SLIDE, RAGE, pressure } from './core.mjs?v=656';
+import { HZ, SLIDE, RAGE, pressure } from './core.mjs?v=700';
 
 const clamp = x => Math.max(0, Math.min(1, x));
 const ease = x => clamp(x) ** 2 * (3 - 2 * clamp(x));

@@ -1,5 +1,6 @@
-import { mountAdmin } from './admin-panel.mjs?v=656';
-import { mountPenalty } from './penalty.mjs?v=659';
+import {market,equipped} from './store.mjs?v=700';
+import { mountAdmin } from './admin-panel.mjs?v=700';
+import { mountPenalty } from './penalty.mjs?v=700';
 import {
   createRun,
   step,
@@ -15,7 +16,7 @@ import {
   objective,
   pursuit,
   CUP_DISTANCE
-} from './core.mjs?v=656';
+} from './core.mjs?v=700';
 import {
   loadProfile,
   persist,
@@ -24,14 +25,14 @@ import {
   equip,
   OUTFITS,
   teamName
-} from './profile.mjs?v=656';
-import { missionUI } from './mission-ui.mjs?v=656';
-import { createView } from './render.mjs?v=656';
-import { MatchAudio } from './audio.mjs?v=656';
-import { broadcast } from './broadcast.mjs?v=656';
-import * as cloud from './cloud.mjs?v=656';
+} from './profile.mjs?v=700';
+import { missionUI } from './mission-ui.mjs?v=700';
+import { createView } from './render.mjs?v=700';
+import { MatchAudio } from './audio.mjs?v=700';
+import { broadcast } from './broadcast.mjs?v=700';
+import * as cloud from './cloud.mjs?v=700';
 
-import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=656';
+import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=700';
 
 const $ = (id) => document.getElementById(id);
 const live = broadcast($);
@@ -75,9 +76,12 @@ const node = (tag, text, cls) => {
   if (cls) e.className = cls;
   return e;
 };
+const club=()=>p.gear?.kit??PLAYERS[selected].team;
+const showMarket=market(p,()=>{theme();menuData()});
 PLAYERS.forEach((pl, i) => {
   const btn = node('button', undefined, 'head');
   const t = TEAMS[pl.team];
+  if(i>=7){const image=new Image();image.id='star-'+i;image.className='star';image.src='./assets/star'+i+'.webp';image.alt='';btn.append(image)}
   if (pl.coach) btn.classList.add('coach');
   btn.setAttribute('aria-label', pl.name);
   btn.title = pl.name;
@@ -92,9 +96,9 @@ PLAYERS.forEach((pl, i) => {
 });
 function theme() {
   const pl = PLAYERS[selected],
-    t = TEAMS[pl.team],
+    t = TEAMS[club()],
     css = document.documentElement.style;
-  css.setProperty('--team', pl.team === 1 ? '#ff5543' : t.primary);
+  css.setProperty('--team', club() === 1 ? '#ff5543' : t.primary);
   css.setProperty('--team2', t.secondary);
   css.setProperty('--button-ink', '#080e1e');
   $('player-name').textContent = pl.menu || pl.name.toUpperCase();
@@ -102,10 +106,12 @@ function theme() {
   $('player-number').textContent = pl.coach ? '' : pl.number;
   $('move-name').textContent = SPECIALS[selected] || 'Klasik koşu';
   $('signature').textContent = pl.name + ' · ' + $('move-name').textContent;
-  $('play-tip').textContent = tips[selected];
+  $('play-tip').textContent = tips[selected]||tips[5];
 
   $('portrait').setAttribute('aria-label', pl.name + ' • 3D chibi futbolcu');
   [...$('squad').children].forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === selected)));
+  const squad=$('squad'), active=squad.children[selected];
+  squad.scrollLeft=active.offsetLeft-squad.clientWidth/2+active.offsetWidth/2;
   p.selected = selected;
   persist(p);
 }
@@ -133,15 +139,15 @@ function rankRow(parent, name, score, sub, verified = false) {
 }
 function teamRows(el, values) {
   el.replaceChildren();
-  const max = Math.max(1, ...values);
-  TEAMS.forEach((t, i) => {
+  values=TEAMS.map((_,i)=>Number(values[i])||0);const max = Math.max(1, ...values);
+  TEAMS.map((t,i)=>({t,i})).sort((a,b)=>values[b.i]-values[a.i]).forEach(({t,i},place) => {
     const row = node('div', undefined, 'team-row'),
       bar = node('div', undefined, 'bar'),
       fill = node('div', undefined, 'fill');
     fill.style.width = (100 * values[i]) / max + '%';
     fill.style.background = t.primary;
     bar.append(fill);
-    row.append(node('span', t.name), bar, node('b', number(values[i])));
+    row.append(node('span', (place+1)+'. '+t.name), bar, node('b', number(values[i])));
     el.append(row);
   });
 }
@@ -200,26 +206,23 @@ function menuData() {
     $('shop-list').append(row);
   }
   $('renderer-info').textContent =
-    (view?.mode || '3D otomatik') + ' · Spiker sesi cihazın Türkçe seslerine bağlıdır.';
+    (view?.mode || '3D otomatik') + ' · Türkçe maç spikeri';
   showVoice();
   connection();
 }
 function drawRows(rows, personal = false) {
   $('ranks').replaceChildren();
   if (!rows.length) $('ranks').append(node('p', 'Henüz kayıtlı skor yok. İlk koşunu tamamla!', 'hint'));
-  // The public API exposes name, team and score, not a stable account ID. Mark only the selected unique record.
-  const matches = !personal && period !== 'local'
-    ? rows.filter(r => r.name === 'Admin' && teamName(r.team) === 'Galatasaray' && Number(r.score) === 49772)
-    : [];
   rows.forEach((r, i) => {
     const text = personal
       ? teamName(r.team) + ' · ' + new Date(r.started).toLocaleDateString('tr-TR')
       : teamName(r.team);
     rankRow($('ranks'), personal ? r.name : i + 1 + '. ' + r.name, r.score, text,
-      matches.length === 1 && r === matches[0]);
+      r.verified===true);
   });
 }
 async function scores(probe = false) {
+  $('more').hidden=true;$('clubs').hidden=period==='mine';
   const id = ++readNumber;
   const label = $('league-label');
   if (!probe) {
@@ -237,7 +240,7 @@ async function scores(probe = false) {
   }
   try {
     const mine = !probe && period === 'mine';
-    const data = mine ? await cloud.profile() : await cloud.table(probe ? 'all' : period);
+    const data = mine ? await cloud.profile() : await cloud.table(probe ? 'all' : period,0,selected);
     if (id !== readNumber) return;
     connection(true);
     if (probe) return;
@@ -250,7 +253,12 @@ async function scores(probe = false) {
       label.textContent = 'Çevrimiçi rekorun ' + number(data.best) + ' · Son 10 koşu';
       drawRows(data.recent, true);
     } else {
-      label.textContent = (period === 'all' ? 'Tüm kayıtlı rekorlar' : 'Hafta başlangıcı ' + data.week.split('-').reverse().join('.')) + ' · ' + number(data.rows.length) + ' kayıt';
+      label.textContent = (period === 'all' ? 'Tüm kayıtlı rekorlar' : 'Hafta başlangıcı ' + data.week.split('-').reverse().join('.')) + ' · ' + number(data.total??data.rows.length) + ' kayıt';
+      if(period==='penalty')label.textContent='Haftalık penaltı · 5 atışta en çok gol';
+      if(period==='player')label.textContent=PLAYERS[selected].name+' · Yeni sezon koşu rekorları';
+      const rows=data.rows;
+      const more=$('more'); more.hidden=rows.length>=data.total||!rows.length;more.disabled=false;
+      more.onclick=async()=>{more.disabled=true;try{const page=await cloud.table(period,rows.length,selected);if(id!==readNumber)return;rows.push(...page.rows);drawRows(rows);more.hidden=rows.length>=page.total||!page.rows.length}catch{label.textContent='Bağlantıyı kontrol edip tekrar dene.'}finally{more.disabled=false}};
       teamRows($('teams'), data.teams);
       drawRows(data.rows);
     }
@@ -263,6 +271,7 @@ async function scores(probe = false) {
 function openPanel(tab, scope) {
   if (starting) return;
   for (const panel of document.querySelectorAll('.panel')) panel.hidden = panel.id !== tab;
+  if(tab==='market'||tab==='shop')showMarket();
   if (tab === 'missions') missions.open(scope);
   if (!$('drawer').open) $('drawer').showModal();
   $('drawer').scrollTop = 0;
@@ -337,7 +346,7 @@ $('prev').onclick = () => choose(-1);
 $('next').onclick = () => choose(1);
 let portraitX = null;
 $('stage').addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('button')) {
+  if (e.isPrimary && !e.target.closest('button,#squad')) {
     portraitX = e.clientX;
     $('stage').setPointerCapture(e.pointerId);
   }
@@ -407,7 +416,7 @@ async function start() {
   activeRun = null;
   finishedId = null;
   passed = false;
-  const init = p.settings.cloud ? cloud.join(p.name, selected, $('visit-consent').checked).catch(() => null) : null;
+  const init = p.settings.cloud ? cloud.join(p.name, selected, $('visit-consent').checked,club()).catch(() => null) : null;
   view.init();
   activeRun = await init;
   if (p.settings.cloud) connection(Boolean(activeRun));
@@ -432,7 +441,7 @@ async function start() {
   $('submit-status').textContent = '';
   $('toast').textContent = !activeRun && p.settings.cloud ? 'Bağlantı yok · Yerel koşu' : '';
   toastUntil = performance.now() + 2400;
-  audio.start(PLAYERS[selected].team);
+  audio.start(club());
   if (s.mask) audio.event({ type: 'mask' });
   audio.speak('Maç başladı!', true);
   updateHUD();
@@ -445,7 +454,7 @@ function input(a) {
 function updateHUD() {
   live.update(s, view.faces(), reduced.matches, view.coachPortrait());
   audio.pressure(s.goal > 0 && !s.ended);
-  missions.track(s, PLAYERS[selected].team);
+  missions.track(s, club());
   $('score').textContent = number(s.score);
   $('distance').textContent = number(s.dist) + ' m';
   $('coins').textContent = number(s.coins);
@@ -510,7 +519,7 @@ function pause() {
 function resume() {
   if (state !== 'paused') return;
   audio.unlock();
-  audio.start(PLAYERS[selected].team);
+  audio.start(club());
   state = 'run';
   last = performance.now();
   acc = 0;
@@ -521,7 +530,7 @@ function finish(now) {
   cinemaStart = now;
   prepareResult();
   audio.stop();
-  const localSaved = complete(p, s, p.name, PLAYERS[selected].team);
+  const localSaved = complete(p, s, p.name, club());
   missions.finish(s);
   display('hud', false);
   $('cup-result').textContent = s.cups
@@ -691,12 +700,12 @@ addEventListener('keydown', (e) => {
 const canvas = $('game');
 let startTouch = null;
 canvas.addEventListener('pointerdown', (e) => {
-  startTouch = { x: e.clientX, y: e.clientY };
+  if(!e.isPrimary||startTouch)return;startTouch = { id:e.pointerId,x: e.clientX, y: e.clientY };
   canvas.setPointerCapture(e.pointerId);
 });
-canvas.addEventListener('pointercancel', () => (startTouch = null));
+canvas.addEventListener('pointercancel', e => {if(startTouch?.id===e.pointerId)startTouch=null});
 canvas.addEventListener('pointerup', (e) => {
-  if (!startTouch) return;
+  if (startTouch?.id!==e.pointerId) return;
   const dx = e.clientX - startTouch.x,
     dy = e.clientY - startTouch.y;
   startTouch = null;
@@ -733,7 +742,7 @@ function clearResult() {
   $('story').removeAttribute('src');
 }
 function prepareResult() {
-  const run = scoreSnapshot(s, p.name, selected);
+  const run = scoreSnapshot(s, p.name, selected,club());
   lastResult = { run, png: null };
   $('share-status').textContent = '';
   display('share-link', false);
@@ -790,7 +799,7 @@ $('share').onclick = async () => {
   }
 };
 
-view = createView($('game'), p.settings.quality, $('portrait'));
+view = createView($('game'), p.settings.quality, $('portrait'),p);
 mountAdmin(() => { openPanel('settings'); $('admin-embedded').scrollIntoView({block:'start'}); });
 if ($('penalty-start')) mountPenalty(() => {
   if (starting || state !== 'menu' || $('drawer').open) return null;
@@ -804,10 +813,9 @@ if ($('penalty-start')) mountPenalty(() => {
   p.name = name;
   $('username').value = name;
   persist(p);
-  return { selected, outfit:p.outfit, quality:p.settings.quality };
+  return { selected, player:equipped(selected,p), name, audio, online:p.settings.cloud, reward:n=>{p.wallet+=n;persist(p);menuData()},outfit:p.outfit,quality:p.settings.quality };
 });
-theme();
-menuData();
-sync();
+if(new URLSearchParams(location.search).has('duel'))$('penalty-start').textContent='DÜELLOYU OYNA';
+theme();menuData();sync();
 if (p.settings.cloud) scores(true);
 requestAnimationFrame(loop);

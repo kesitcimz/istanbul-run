@@ -1,6 +1,6 @@
-import { recordMissions, weekKey } from './missions.mjs?v=656';
-export { dayKey, weekKey } from './missions.mjs?v=656';
-import { PLAYERS, TEAMS, CUP_REWARD, GOLD_REWARD } from './core.mjs?v=656';
+import { recordMissions, weekKey } from './missions.mjs?v=700';
+export { dayKey, weekKey } from './missions.mjs?v=700';
+import { PLAYERS, TEAMS, CUP_REWARD, GOLD_REWARD } from './core.mjs?v=700';
 const KEY = 'istanbulRunV5';
 const read = (key, fallback) => {
   try {
@@ -64,7 +64,7 @@ export function persist(p) {
 }
 export function weekly(p) {
   const key = weekKey();
-  if (!p.weeks[key]) p.weeks[key] = [0, 0, 0];
+  p.weeks[key] = TEAMS.map((_,i)=>Number(p.weeks[key]?.[i])||0);
   for (const k of Object.keys(p.weeks)) if (k !== key) delete p.weeks[k];
   return p.weeks[key];
 }

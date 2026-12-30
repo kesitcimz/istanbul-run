@@ -46,6 +46,7 @@ export function createLeague({
     }
   }
   sql.exec(ACCESS_SCHEMA);
+  sql.exec(readFileSync(new URL('./shootouts.sql',import.meta.url),'utf8').replaceAll('CREATE TABLE ','CREATE TABLE IF NOT EXISTS ').replaceAll('CREATE INDEX ','CREATE INDEX IF NOT EXISTS '));
   if (!sql.prepare("PRAGMA table_info(access_logs)").all().some(col=>col.name==="network")) sql.exec("ALTER TABLE access_logs ADD COLUMN network TEXT");
   const db = sqliteAdapter(sql),
     handle = scoreAPI({ allowedOrigin, clock });

@@ -9,6 +9,7 @@ export function chibiHeads(T, soft) {
     return new T.MeshStandardMaterial({ map, roughness: 0.83 });
   }
   const front = surface('chibi.webp'), back = surface('chibi-back.webp');
+  const arda=surface('arda.webp');
   const cache = new Map();
 
   // From chin to crown: texture row, half width, depth and longitudinal offset.
@@ -40,6 +41,8 @@ export function chibiHeads(T, soft) {
     [19, 0.148, 0.141, -0.032],
     [10, 0, 0, -0.04]
   ];
+  // Keep the UV seam inside the hair and jaw on the supplied two-view sheet.
+  const ardaWidths=[0,67,119,165,192,209,217,222,226,232,243,263,276,293,310,320,315,290,250,209,146,121,87,54,0];
   const bump = (x, y) => Math.exp(-x * x - y * y);
   function half(id, rear, far) {
     const key = [id, rear, far].join(':');
@@ -48,7 +51,7 @@ export function chibiHeads(T, soft) {
     const positions = [], uv = [], indices = [];
     const rings = far ? contours.filter((_, i) => i % 3 === 0) : contours;
     const side = rear ? 1 : -1;
-    const curl = [0.009, 0.005, 0.011, 0.011, 0.006, 0.009][id];
+    const curl = [0.009, 0.005, 0.011, 0.011, 0.006, 0.009][id] ?? 0.007;
     rings.forEach(([row, width, depth, offset], i) => {
       for (let j = 0; j <= n; j++) {
         const a = (j / n - 0.5) * Math.PI, sin = Math.sin(a), cos = Math.cos(a);
@@ -67,10 +70,16 @@ export function chibiHeads(T, soft) {
             + 0.017 * bump(x / 0.14, (row - 410) / 35));
         }
         positions.push(x, y, z);
-        const [px, py] = atlasPoint(id, rear, row, sin, width);
-        uv.push(((id % 3) + px / 512) / 3, 1 - (Math.floor(id / 3) + py / 512) / 2);
         const k = i * (n + 1) + j;
         if (i && j) indices.push(k - n - 2, k - n - 1, k, k - n - 2, k, k - 1);
+        if(id===7){
+          const u=(row-10)/488;
+          const rw=ardaWidths[far?3*i:i];
+          uv.push(((rear?1319:453+16*u)+sin*rw)/1774,1-(66+u*776)/887);
+          continue;
+        }
+        const [px, py] = atlasPoint(id, rear, row, sin, width);
+        uv.push(((id % 3) + px / 512) / 3, 1 - (Math.floor(id / 3) + py / 512) / 2);
       }
     });
     const g = new T.BufferGeometry();
@@ -154,7 +163,7 @@ export function chibiHeads(T, soft) {
     const coach = sculpt(parent); coach.visible = false;
     let expression, expressionCanvas, lastMode;
     function react(canvas) {
-      if (slot === 6) return;
+      if (slot >= 6) return;
       const mode = canvas?.dataset.mode;
       if (!mode || !mode.startsWith(slot + '/') || mode === slot + '/false/false/false') {
         face.material = front;
@@ -184,7 +193,8 @@ export function chibiHeads(T, soft) {
       distant = far;
       coach.visible = id === 6;
       face.visible = scalp.visible = id !== 6;
-      face.material = front;
+      face.material=id===7?arda:front;
+      scalp.material=id===7?arda:back;
       if (id === 6) return;
       face.geometry = half(slot, false, far);
       scalp.geometry = half(slot, true, far);

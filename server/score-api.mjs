@@ -1,5 +1,6 @@
+import {series} from '../src/strike.mjs';
 // One implementation for the hosted D1 worker and the local SQLite server.
-import { HZ, MAX_TICKS, PLAYERS, replay } from '../src/core.mjs';
+import { HZ, MAX_TICKS, TEAMS, PLAYERS, replay } from '../src/core.mjs';
 import { replay as legacyReplay } from './v51.mjs';
 import { replay as v6Replay } from './v6.mjs';
 // Keep previous 32-bit seeds replayable, including uploads queued before deployment.
@@ -38,20 +39,18 @@ async function parseBody(request, limit) {
   }
 }
 
-export async function leaderboard(db, period) {
-  const [ranking, totals] = await db.batch([
-    db
-      .prepare('SELECT name,team,score FROM records WHERE period=? ORDER BY score DESC,saved,name,owner,team')
-      .bind(period),
-    db.prepare('SELECT team,SUM(score) AS total FROM records WHERE period=? GROUP BY team').bind(period)
+export async function leaderboard(db,period,offset=0,limit=-1){
+  const [ranking,totals]=await db.batch([
+    db.prepare("SELECT name,team,score,EXISTS(SELECT 1 FROM verified_players v WHERE v.owner=records.owner) AS verified FROM records WHERE period=? ORDER BY score DESC,saved,name,owner,team LIMIT ? OFFSET ?").bind(period,limit,offset),
+    db.prepare('SELECT team,SUM(score) AS total,COUNT(*) AS n FROM records WHERE period=? GROUP BY team').bind(period)
   ]);
-  const teams = [0, 0, 0];
-  for (const r of totals.results) teams[r.team] = r.total;
-  return { period, teams, rows: ranking.results };
+  const teams=TEAMS.map(()=>0);
+  for(const r of totals.results) teams[r.team]=r.total;
+  return {period,teams,total:totals.results.reduce((a,b)=>a+b.n,0),rows:ranking.results.map(({verified,...row})=>verified?{...row,verified:true}:row)};
 }
-
 export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.github.io' } = {}) {
   const counters = new Map();
+  let initialized=false;
   return async function handle(req, db, address = '') {
     const url = new URL(req.url),
       path = url.pathname,
@@ -85,13 +84,20 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
     if (++rate.n > 120) return error(429, 'Daha sonra tekrar dene');
     const week = weekKey(new Date(now));
     try {
+      if(!initialized){
+        await db.prepare("INSERT OR IGNORE INTO verified_players(id,owner) SELECT 'historic-admin',CASE WHEN COUNT(*)=1 THEN MIN(owner) ELSE '-' END FROM records WHERE period='all' AND name='Admin' AND team=1 AND score=49772").run();
+        initialized=true;
+      }
       if (path === '/api/leaderboard' && req.method === 'GET') {
-        const period = url.searchParams.get('period') === 'all' ? 'all' : week;
-        return send(200, { week, ...(await leaderboard(db, period)) });
+        const q=url.searchParams,slot=q.get('slot');
+        const period=q.get('period')==='penalty'?'p:'+week:q.get('period')==='player'&&/^\d+$/.test(slot)&&PLAYERS[slot]?'s:'+slot:q.get('period')==='all'?'all':week;
+        const limit=q.has('limit')?Math.max(1,Math.min(100,Number(q.get('limit'))|0)):-1;
+        const offset=Math.max(0,Number(q.get('offset'))|0);
+        return send(200,{week,...await leaderboard(db,period,offset,limit)});
       }
       if (
         req.method !== 'POST' ||
-        !['/api/start', '/api/finish', '/api/profile', '/api/forget'].includes(path)
+        !['/api/start', '/api/finish', '/api/profile', '/api/forget','/api/penalty','/api/series'].includes(path)
       )
         return error(404, 'İşlem bulunamadı');
       const data = await parseBody(req, path === '/api/finish' ? 1500000 : 1024);
@@ -102,7 +108,23 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
       )
         return error(400, 'Geçersiz istek');
       const owner = data.key ? await digest(data.key) : null;
-      if (path === '/api/start') {
+      if(path==='/api/series'){
+        if(!owner||!keyPattern.test(data.id))return error(400,'Seri bulunamadı');
+        const match=await db.prepare('SELECT * FROM shootouts WHERE id=? AND owner=?').bind(data.id,owner).first();
+        if(!match||now-match.started<4500||now-match.started>day)return error(400,'Seri süresi');
+        let result;
+        try{result=series(data.shots,match.seed)}catch{return error(400,'Vuruşlar geçersiz')}
+        const [, , receipt]=await db.batch([
+          db.prepare('UPDATE shootouts SET result=? WHERE id=? AND owner=? AND result IS NULL').bind(result,data.id,owner),
+          db.prepare(`INSERT INTO records(period,owner,team,name,score,saved)
+           SELECT ?,owner,team,name,result,started FROM shootouts WHERE id=? AND owner=? AND result IS NOT NULL
+           ON CONFLICT(period,owner,team) DO UPDATE SET name=excluded.name,score=excluded.score,saved=excluded.saved WHERE excluded.score>records.score`).bind('p:'+weekKey(new Date(match.started)),data.id,owner),
+          db.prepare('SELECT result FROM shootouts WHERE id=?').bind(data.id)
+        ]);
+        return send(200,{goals:receipt.results[0].result});
+      }
+      if (path === '/api/start'||path==='/api/penalty') {
+        if(data.team!==undefined&&(!Number.isInteger(data.team)||!TEAMS[data.team]))return error(400,'Takım geçersiz');
         const name = typeof data.name === 'string' ? data.name.normalize('NFC').trim() : '';
         if (
           !name ||
@@ -120,6 +142,16 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
           seed = crypto.getRandomValues(new Uint32Array(1))[0];
         // Old local clients can use their own one-off guest session.
         const principal = owner || 'guest-' + id;
+        const team=data.team??PLAYERS[data.player].team;
+        if(path==='/api/penalty'){
+          if(!owner)return error(400,'Oyuncu kodu');
+          const opponent=typeof data.rival==='string'&&keyPattern.test(data.rival)?await db.prepare('SELECT name,seed,result FROM shootouts WHERE id=? AND owner<>? AND started>? AND result IS NOT NULL').bind(data.rival,owner,now-7*day).first():null;
+          if(data.rival&&!opponent)return error(404,'Düello bulunamadı');
+          const draw=opponent?.seed??seed;
+          await db.batch([db.prepare('DELETE FROM shootouts WHERE id IN (SELECT id FROM shootouts WHERE started<? LIMIT 40)').bind(now-7*day),
+            db.prepare('INSERT INTO shootouts(id,owner,name,team,seed,started,opponent) VALUES (?,?,?,?,?,?,?)').bind(id,owner,name,team,draw,now,opponent?data.rival:null)]);
+          return send(201,{id,seed:draw,opponent:opponent?{name:opponent.name,goals:opponent.result}:null});
+        }
         const recent = await db
           .prepare('SELECT count(*) AS n FROM sessions WHERE owner=? AND started>?')
           .bind(principal, now - 60000)
@@ -139,7 +171,7 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
               id,
               principal,
               name,
-              PLAYERS[data.player].team,
+              team,
               seed + tag * VERSION_BIT,
               now
             )
@@ -151,7 +183,7 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
         if (path === '/api/forget') {
           if (data.confirm !== 'delete') return error(400, 'Onay gerekli');
           await db.batch([
-            db.prepare('DELETE FROM access_logs WHERE owner=?').bind(owner),
+            db.prepare('DELETE FROM shootouts WHERE owner=?').bind(owner),db.prepare("UPDATE verified_players SET owner='-' WHERE owner=?").bind(owner),db.prepare('DELETE FROM access_logs WHERE owner=?').bind(owner),
             db.prepare('DELETE FROM records WHERE owner=?').bind(owner),
             db.prepare('DELETE FROM sessions WHERE owner=?').bind(owner)
           ]);
@@ -203,13 +235,15 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
         SELECT ?,owner,team,name,result,started FROM sessions WHERE id=? AND owner=? AND result IS NOT NULL
         ON CONFLICT(period,owner,team) DO UPDATE SET name=excluded.name,score=excluded.score,saved=excluded.saved
         WHERE excluded.score>records.score`);
+      const slot=Math.floor(session.seed/VERSION_BIT)-2;
       const [, , , check] = await db.batch([
         db
           .prepare('UPDATE sessions SET result=? WHERE id=? AND owner=? AND result IS NULL')
           .bind(state.score, data.id, who),
         record.bind(weekKey(new Date(session.started)), data.id, who),
         record.bind('all', data.id, who),
-        db.prepare('SELECT result FROM sessions WHERE id=? AND owner=?').bind(data.id, who)
+        db.prepare('SELECT result FROM sessions WHERE id=? AND owner=?').bind(data.id, who),
+        ...(slot>=0?[record.bind('s:'+slot,data.id,who)]:[])
       ]);
       const score = check.results[0]?.result;
       return score == null ? error(400, 'Koşu bulunamadı') : send(200, { score });

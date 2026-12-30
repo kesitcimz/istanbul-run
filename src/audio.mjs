@@ -1,4 +1,4 @@
-import { effect } from './effects.mjs?v=656';
+import { effect } from './effects.mjs?v=700';
 
 // Offsets and durations are in source seconds, before pitch changes.
 const DERBY = {
@@ -44,10 +44,7 @@ export class MatchAudio {
       if (match && this.settings.crowd) this.load('tribun');
       if (match && this.settings.music) this.load('derbi');
     } catch {}
-    try {
-      speechSynthesis.getVoices();
-      speechSynthesis.resume();
-    } catch {}
+    if(this.settings.commentary&&this.ctx)this.load('spiker');
   }
   tone(f, d = 0.13, delay = 0, type = 'triangle', vol = 0.065) {
     if (!this.settings.sound || !this.ctx) return;
@@ -67,25 +64,21 @@ export class MatchAudio {
       o.stop(t + d);
     } catch {}
   }
-  speak(text, priority = false) {
-    if (!this.settings.commentary) return;
-    try {
-      const now = performance.now();
-      if (!priority && now - this.lastSpeech < 3600) return;
-      this.lastSpeech = now;
-      const s = window.speechSynthesis;
-      const voices = s.getVoices().filter((v) => v.lang.toLowerCase().startsWith('tr'));
-      let v = voices.find((v) => /male|erkek|ahmet|mehmet|cem|murat|emir/i.test(v.name)) || voices[0];
-      if (!v) return;
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'tr-TR';
-      u.pitch = 0.79;
-      u.rate = 1.04;
-      u.voice = v;
-      if (priority) s.cancel();
-      s.resume();
-      s.speak(u);
-    } catch {}
+  speak(text,priority=false){
+    const id=typeof text==='number'?text:/başladı/.test(text)?0:/kırmızı/.test(text)?2:/itti/.test(text)?3:/Gooool/.test(text)?5:/çalım/.test(text)?12:/fırsatı/.test(text)?11:/Kupa|Turbo|mıknatıs|VAR|sarı kart/.test(text)?1:null;
+    if(id==null||!this.settings.commentary||!this.ctx)return;
+    const now=performance.now();
+    if(!priority&&this.lastSpeech&&now-this.lastSpeech<3400)return;
+    this.lastSpeech=now;this.voice?.stop();this.voice=null;
+    const token=this.sequence=1+(this.sequence||0);
+    const play=()=>{
+      const clip=this.buffers.get('spiker');
+      if(!clip||this.sequence!==token||!this.settings.commentary||performance.now()-now>3500)return;
+      const s=this.ctx.createBufferSource(),vol=this.ctx.createGain();vol.gain.value=.85;
+      this.voice=s;s.buffer=clip;s.connect(vol);vol.connect(this.ctx.destination);this.watch(s);
+      s.start(0,id*3+.02,2.85);
+    };
+    if(this.buffers.has('spiker'))play();else {this.load('spiker');this.loading.get('spiker')?.then(play)}
   }
   watch(src) {
     this.effects.add(src);
@@ -191,7 +184,7 @@ export class MatchAudio {
     if (!this.track && this.settings.music && this.buffers.has('derbi'))
       this.track = this.loop('derbi', 0.38, this.offset);
     if (!this.crowd && this.settings.crowd && this.buffers.has('tribun')) {
-      const mix = STANDS[this.team];
+      const mix = STANDS[this.team%3];
       this.crowd = this.loop('tribun', mix.volume, mix.offset, mix);
     }
   }
@@ -227,9 +220,7 @@ export class MatchAudio {
     this.stop();
     for (const src of this.effects) src.stop();
     this.effects.clear();
-    try {
-      speechSynthesis.cancel();
-    } catch {}
+    this.sequence=(this.sequence||0)+1;this.voice=null;
   }
   event(e) {
     const pitch = 0.91 + 0.92 * (1 - Math.exp(-(e.pickups || e.combo || 0) / 14));

@@ -1,4 +1,4 @@
-import { PLAYERS, TEAMS, MAPS, route, objective } from './core.mjs?v=656';
+import { PLAYERS, TEAMS, MAPS, route, objective } from './core.mjs?v=700';
 
 const fmt = (n) => Math.floor(n).toLocaleString('tr-TR');
 // Snapshot the finished run. The wallet, personal best and online team total are separate values.
@@ -9,7 +9,7 @@ export function scoreCardData(run, name, team) {
   return {
     player,
     test: key === 'gemini-test' || key === 'misafir' || key === 'guest',
-    team: ['FB', 'GS', 'BJK'][team],
+    team: TEAMS[team]?.short,
     route: MAPS[route(run)] + ' • ' + objective(run).round,
     score: fmt(run.score),
     distance: fmt(run.dist) + ' m',
@@ -22,11 +22,11 @@ export function scoreCardData(run, name, team) {
   };
 }
 
-export function scoreSnapshot(s, username, selected) {
+export function scoreSnapshot(s, username, selected, club=PLAYERS[selected].team) {
   const player = PLAYERS[selected];
   return {
-    fields: scoreCardData(s, username, player.team),
-    player, selected, team: TEAMS[player.team],
+    fields: scoreCardData(s, username, club),
+    player, selected, team: TEAMS[club],
     score: s.score, dribbles: s.dribbles, cups: s.cups
   };
 }
@@ -112,6 +112,9 @@ export function fillScoreCard(canvas, run, faces, coachPortrait) {
   if (run.player.coach && coachPortrait?.width) {
     const w = coachPortrait.width;
     g.drawImage(coachPortrait, w * .375, 0, w * .235, w * .235, 167, 555, 167, 167);
+  } else if (run.selected>=7 && document.getElementById('star-'+run.selected)?.naturalWidth){
+    const src=document.getElementById('star-'+run.selected);
+    g.save();g.beginPath();g.arc(250,636,76,0,Math.PI*2);g.clip();g.drawImage(src,167,555,167,167);g.restore();
   } else if (!run.player.coach && faces?.width) {
     const size = faces.width / 3;
     g.drawImage(faces, run.selected % 3 * size, Math.floor(run.selected / 3) * size, size, size,

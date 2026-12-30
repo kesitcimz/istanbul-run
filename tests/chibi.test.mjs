@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { PLAYERS, createRun } from '../src/core.mjs?v=656';
+import { PLAYERS, createRun } from '../src/core.mjs?v=700';
 import { buildModels } from '../src/players.mjs';
 import { challengeUrl, readChallenge, scoreSnapshot, fillScoreCard, prepareShare } from '../src/score-card.mjs';
 
 test('each chibi slot keeps its team and selects matching avatar and recap', () => {
-  assert.deepEqual(PLAYERS.map(p => p.team), [0, 0, 1, 1, 2, 2, 1]);
+  assert.deepEqual(PLAYERS.map(p => p.team), [0, 0, 1, 1, 2, 2, 1, 0, 2, 1, 0, 3]);
   const s = Object.assign(createRun(1), { dist: 2231.85, score: 21402, goals: 7, coins: 68, reason: 'red' });
   for (const [id, pl] of PLAYERS.entries()) {
     const result = scoreSnapshot(s, 'gemini-test', id);
@@ -90,6 +90,12 @@ test('same articulated model supports seated preview, run, jump, all kits and di
           assert.equal(avatar.body.position.y, 1.02);
           for (const distance of [40, 2]) {
             avatar.detail(distance);
+            if (outfit === "classic") avatar.head.traverseVisible(o => {
+              if (!o.isMesh) return;
+              assert.ok(o.geometry.attributes.position.array.every(Number.isFinite),player.name);
+              assert.ok(o.geometry.attributes.uv.array.every(Number.isFinite),player.name);
+              assert.ok(o.geometry.index?.count > 0,player.name);
+            });
             avatar.root.updateMatrixWorld();
             avatar.root.traverseVisible(o => assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
           }

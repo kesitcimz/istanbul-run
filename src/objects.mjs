@@ -1,5 +1,5 @@
-import { PLAYERS, defenderLane, magnetReach } from './core.mjs?v=656';
-import { magneticField } from './magnet.mjs?v=656';
+import { PLAYERS, defenderLane, magnetReach } from './core.mjs?v=700';
+import { magneticField } from './magnet.mjs?v=700';
 export const laneX = (l) => l * 3.15;
 export function matchObjects(T, scene, model, soft) {
   const { box, sphere, material, texture, human, line, shadow } = model;

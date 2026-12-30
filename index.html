@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#060c1b" />
-    <title>ISTANBUL RUN | KESITCIMZ • V6.5</title>
+    <title>ISTANBUL RUN | KESITCIMZ • V7.0</title>
     <link rel="preload" href="./assets/chibi.webp" as="image" />
     <link rel="preload" href="./assets/chibi-back.webp" as="image" />
     <link rel="preload" href="./assets/bogaz.webp" as="image" />
-    <link rel="stylesheet" href="./src/style.css?v=656" />
-    <link rel="stylesheet" href="./src/penalty.css?v=658" />
+    <link rel="stylesheet" href="./src/style.css?v=700" />
+    <link rel="stylesheet" href="./src/penalty.css?v=700" />
     <style>
       .rank-row .rank-verified {
         display: inline-grid;
@@ -26,8 +26,8 @@
       }
     </style>
     <script defer src="./assets/three.js"></script>
-    <script type="module" src="./src/main.mjs?v=659"></script>
-  </head>
+    <script type="module" src="./src/main.mjs?v=700"></script>
+  <link rel="stylesheet" href="./src/league.css?v=700"></head>
   <body>
     <div id="game" role="img" aria-label="İstanbul futbol koşu sahası"></div>
     <main id="menu" class="menu">
@@ -99,7 +99,7 @@
           <button data-tab="missions">
             <i class="icon-target"></i>Görevler<span id="reward-dot" hidden></span>
           </button>
-          <button data-tab="shop"><i class="icon-shirt"></i>Gardırop</button>
+          <button data-tab="shop"><i class="icon-shirt"></i>Gardırop</button><button data-tab="market"><i class="icon-shopping-bag" aria-hidden="true">▤</i>Market</button>
           <button data-tab="help">
             <i class="icon-gamepad-2"></i><span class="long">Nasıl oynanır?</span
             ><span class="short">Kontrol</span>
@@ -118,19 +118,15 @@
             <button type="button" id="pen-close" aria-label="Penaltıyı kapat">✕</button>
           </div>
         </div>
-        <div id="pen-arena" tabindex="0" role="region" aria-label="Penaltı sahası. Topu kaleye doğru kaydır. Klavyede oklarla hedef al, Enter ile vur.">
+        <div id="pen-arena" tabindex="0" role="region" aria-label="Penaltı sahası. Topu kaleye doğru kaydır. Klavyede oklarla yön ver, Enter ile vur.">
           <canvas id="pen-world" aria-hidden="true"></canvas><canvas id="pen-guide" aria-hidden="true"></canvas>
-          <div class="pen-field-tags"><span id="pen-attempt">1. vuruş</span><span class="keeper-tag">Fernando Muslera</span></div>
+          <div class="pen-field-tags"><span id="pen-attempt">1. vuruş</span><span class="keeper-tag"><img src="assets/keeper.webp" alt="">Fernando Muslera</span></div>
         </div>
         <div class="pen-controls">
           <div class="pen-result" aria-live="polite"><div><h3 id="pen-status">Şuta hazır</h3><p id="pen-result-detail">Topu kaleye doğru kaydır.</p></div><button type="button" id="pen-next" hidden>Sonraki vuruş</button></div>
-          <div class="pen-shot-grid" role="group" aria-label="Vuruş türü">
-            <button type="button" data-shot="normal" aria-pressed="true">Normal</button>
-            <button type="button" data-shot="curve" aria-pressed="false">Falsolu</button>
-            <button type="button" data-shot="trivela" aria-pressed="false">Trivela</button>
-            <button type="button" data-shot="panenka" aria-pressed="false">Panenka</button>
-          </div>
-          <p id="pen-tip">Düz ve güçlü vuruş. Topu hedefe doğru kaydır.</p>
+          <div class="powerstrip"><span>Şut gücü</span><meter id="strength" min="0" max="1" value="0"></meter><b id="km"></b></div>
+<div id="end-tools" hidden><button id="duel">Düelloya davet et</button><button id="poster">Hikâye indir</button></div>
+<p id="pen-tip" aria-live="polite"></p>
         </div>
       </div>
     </dialog>
@@ -140,7 +136,7 @@
         <h2>Skor tablosu</h2>
         <div class="segments" id="periods">
           <button data-period="all">Tüm zamanlar</button><button data-period="week">Haftalık</button
-          ><button data-period="mine">Skorlarım</button><button data-period="local">Cihaz</button>
+          ><button data-period="penalty">Penaltı</button><button data-period="player">Futbolcum</button><button data-period="mine">Skorlarım</button><button data-period="local">Cihaz</button>
         </div>
         <div class="panel-head">
           <span class="hint" id="league-label"></span
@@ -148,8 +144,8 @@
             <i class="icon-refresh-cw"></i>
           </button>
         </div>
-        <div id="teams"></div>
-        <div id="ranks"></div>
+        <details id="clubs"><summary>Takım sıralaması</summary><div id="teams"></div></details>
+        <div id="ranks"></div><button id="more" class="secondary" hidden>Daha fazla göster</button>
       </section>
       <section class="panel" id="missions" hidden>
         <h2>Görevler</h2>
@@ -210,10 +206,14 @@
           <p>Altın halkalı topu yakala. Maç sonunda her biri için bakiyene 5 ek top gelir. Mıknatısla da çekebilirsin.</p>
         </div>
       </section>
-      <section class="panel" id="shop" hidden>
+      <section class="panel" id="market" hidden>
+<h2>Market</h2><strong id="funds"></strong>
+<div class="segments store-nav"><button data-cat="kit">Forma</button><button data-cat="boot">Krampon</button><button data-cat="acc">Aksesuar</button></div>
+<p class="hint" id="shop-msg" role="status">Giydiğin forma takım puanını belirler.</p><div class="goods" id="stock"></div></section>
+<section class="panel" id="shop" hidden>
         <h2>Gardırop</h2>
         <p id="shop-wallet" class="hint"></p>
-        <div id="shop-list"></div>
+        <div id="shop-list"></div><h3>Ekipmanım</h3><div class="goods" id="closet"></div>
       </section>
       <section class="panel" id="settings" hidden>
         <h2>Ayarlar</h2>
@@ -294,7 +294,7 @@
       </section>
       <section class="panel" id="help" hidden>
         <h2>Nasıl oynanır?</h2>
-        <h3 id="signature"></h3>
+        <h3>Penaltı</h3><p>Topa dokun ve yukarı kaydır. Parmağının hızı gücü, izlediği yol falsoyu belirler. Kısa ve yavaş kaydırarak Panenka, dışa veya içe kavis çizerek falsolu vuruş ve trivela yap. Beş şut sonunda düello bağlantını arkadaşına gönder. Aynı kaleci hamlelerine karşı yarışın.</p><h3 id="signature"></h3>
         <p id="play-tip"></p>
         <h3>Rakiplerden kaç</h3>
         <p>

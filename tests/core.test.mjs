@@ -102,7 +102,7 @@ test('league API validates replay, rejects too-fast and duplicate submissions', 
     assert.equal(quick.status, 400);
     assert.equal((await post('/finish', { id: token.id, log: [], finishTick: r.tick })).status, 400);
     const leaders = await (await fetch(base + '/leaderboard')).json();
-    assert.deepEqual(leaders.teams, [0, 0, 0]);
+    assert.deepEqual(leaders.teams, Array(17).fill(0));
     assert.equal((await post('/start', { name: '', player: 10 })).status, 400);
     const verified = await (await post('/start', { name: 'Test', player: 0, rules: 6 })).json();
     const finished = run(verified.seed);

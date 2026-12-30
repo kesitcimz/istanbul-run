@@ -1,11 +1,12 @@
-import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=656';
-import { buildModels } from './players.mjs?v=656';
-import { stadium } from './stadium.mjs?v=656';
-import { matchObjects, laneX } from './objects.mjs?v=656';
+import {equipped} from './store.mjs?v=700';
+import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=700';
+import { buildModels } from './players.mjs?v=700';
+import { stadium } from './stadium.mjs?v=700';
+import { matchObjects, laneX } from './objects.mjs?v=700';
 import { MeshRenderer } from './software.mjs?v=60';
-import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=656';
+import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=700';
 
-export function createView(target, quality, portrait) {
+export function createView(target, quality, portrait, profile) {
   const T = window.THREE,
     canvas = document.createElement('canvas');
   let gpu = null,
@@ -117,10 +118,10 @@ export function createView(target, quality, portrait) {
     referee,
     card;
   function wear(selected, outfit) {
-    const next = selected + ':' + outfit;
+    const next = selected + ':' + outfit +JSON.stringify(profile.gear);
     if (next === key) return;
-    hero.dress(PLAYERS[selected], outfit);
-    player.dress(PLAYERS[selected], outfit);
+    hero.dress(equipped(selected,profile), outfit);
+    player.dress(equipped(selected,profile), outfit);
     key = next;
   }
   function preview(t, selected, outfit) {
@@ -193,7 +194,7 @@ export function createView(target, quality, portrait) {
       player.legs[1].l.rotation.x = 1.53 * kick;
       player.legs[1].shin.rotation.x = -0.32 * kick;
     }
-    track(s, PLAYERS[selected].team, loc);
+    track(s, profile.gear?.kit??PLAYERS[selected].team, loc);
     objects(s, look, phase);
     const time = s.tick / HZ;
     sun.position.set(-10 + 5 * Math.sin(time * 0.39), 13, loc === 2 ? -6 : 6);

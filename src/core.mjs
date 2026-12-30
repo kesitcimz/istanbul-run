@@ -13,9 +13,108 @@ export function finisher(s) {
   return s.player === 0 || s.player === 4;
 }
 export const TEAMS = [
-  { name: 'Fenerbahçe', primary: '#f5d329', secondary: '#172d68' },
-  { name: 'Galatasaray', primary: '#ef4444', secondary: '#e9ad16' },
-  { name: 'Beşiktaş', primary: '#f4f4f4', secondary: '#25282c' }
+  {
+    "name": "Fenerbahçe",
+    "short": "FB",
+    "primary": "#f5d329",
+    "secondary": "#172d68"
+  },
+  {
+    "name": "Galatasaray",
+    "short": "GS",
+    "primary": "#ef4444",
+    "secondary": "#e9ad16"
+  },
+  {
+    "name": "Beşiktaş",
+    "short": "BJK",
+    "primary": "#f4f4f4",
+    "secondary": "#25282c"
+  },
+  {
+    "name": "Trabzonspor",
+    "short": "TS",
+    "primary": "#862340",
+    "secondary": "#65c5eb"
+  },
+  {
+    "name": "Başakşehir",
+    "short": "İBFK",
+    "primary": "#f87518",
+    "secondary": "#122a54"
+  },
+  {
+    "name": "Alanyaspor",
+    "short": "ALA",
+    "primary": "#ff751a",
+    "secondary": "#16965d"
+  },
+  {
+    "name": "Çaykur Rizespor",
+    "short": "RİZ",
+    "primary": "#136cbe",
+    "secondary": "#159057"
+  },
+  {
+    "name": "Çorum FK",
+    "short": "ÇOR",
+    "primary": "#b71d33",
+    "secondary": "#12141b"
+  },
+  {
+    "name": "Erzurumspor",
+    "short": "ERZ",
+    "primary": "#97cbec",
+    "secondary": "#ffffff"
+  },
+  {
+    "name": "Eyüpspor",
+    "short": "EYÜ",
+    "primary": "#5d2e8e",
+    "secondary": "#ffdb35"
+  },
+  {
+    "name": "Gaziantep FK",
+    "short": "GFK",
+    "primary": "#c92032",
+    "secondary": "#191c22"
+  },
+  {
+    "name": "Gençlerbirliği",
+    "short": "GB",
+    "primary": "#b91635",
+    "secondary": "#10151d"
+  },
+  {
+    "name": "Göztepe",
+    "short": "GÖZ",
+    "primary": "#d92331",
+    "secondary": "#ffcc18"
+  },
+  {
+    "name": "Kasımpaşa",
+    "short": "KAS",
+    "primary": "#1553a5",
+    "secondary": "#ebf7ff"
+  },
+  {
+    "name": "Kocaelispor",
+    "short": "KOC",
+    "primary": "#088059",
+    "secondary": "#151a21"
+  },
+  {
+    "name": "Konyaspor",
+    "short": "KON",
+    "primary": "#02885c",
+    "secondary": "#f9ffff"
+  },
+  {
+    "name": "Samsunspor",
+    "short": "SAM",
+    "primary": "#ce2437",
+    "secondary": "#ffffff"
+  }
 ];
 export const PLAYERS = [
   { name: 'Asensio', number: 21, team: 0, skin: 0xe8a179, build: 1 },
@@ -24,7 +123,12 @@ export const PLAYERS = [
   { name: 'Osimhen', number: 45, team: 1, skin: 0xb86d48, build: 1.02 },
   { name: 'Trossard', number: 19, team: 2, skin: 0xf2b497, build: 0.97 },
   { name: 'Vlahović', number: 9, team: 2, skin: 0xe7a383, build: 1.04 },
-  { name: 'Okan Buruk', number: 'TD', team: 1, skin: 0xe8ad86, build: 1.06, coach: true }
+  { name: 'Okan Buruk', number: 'TD', team: 1, skin: 0xe8ad86, build: 1.06, coach: true },
+  {name:'Arda Güler',shirt:'ARDA',number:15,team:0,skin:0xf2b894,build:.99,face:7},
+  {name:'Cristiano Ronaldo',menu:'RONALDO',shirt:'RONALDO',number:7,team:2,skin:0xe7ac85,build:1.03,face:0},
+  {name:'Lionel Messi',menu:'MESSI',shirt:'MESSI',number:10,team:1,skin:0xe6a378,build:.98,face:4},
+  {name:'Kylian Mbappé',menu:'MBAPPÉ',shirt:'MBAPPÉ',number:9,team:0,skin:0x8c4c32,build:1,face:1},
+  {name:'Erling Haaland',menu:'HAALAND',shirt:'HAALAND',number:9,team:3,skin:0xf1ae88,build:1.08,face:2}
 ];
 export const CUP_DISTANCE = 1200,
   CUP_REWARD = 60,

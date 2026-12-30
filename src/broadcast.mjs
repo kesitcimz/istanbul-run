@@ -1,8 +1,9 @@
-import { HZ, RAGE, MASK, QUAKE_COOLDOWN, SPECIALS, pressure, finisher } from './core.mjs?v=656';
+import { HZ, RAGE, MASK, QUAKE_COOLDOWN, SPECIALS, pressure, finisher } from './core.mjs?v=700';
 
 // The chase camera sees the kit from behind. Keep the live reaction visible
 // using the same squad atlas as the 3D head and the share card.
 function expression(canvas, atlas, slot, focused, active, broken, coachPortrait) {
+  if(slot>=7){const card=document.getElementById('star-'+slot);if(card?.naturalWidth){const c=canvas.getContext('2d');c.resetTransform();c.drawImage(card,0,0,256,256)}return}
   if (slot === 6) {
     if (!coachPortrait?.width) return;
     if (canvas.dataset.mode === 'coach') return;

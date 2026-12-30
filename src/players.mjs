@@ -1,6 +1,7 @@
-import { PLAYERS, TEAMS } from './core.mjs?v=656';
-import { chibiHeads } from './chibi.mjs?v=656';
-import { coachOutfit } from './coach.mjs?v=656';
+import {colors} from './store.mjs?v=700';
+import { PLAYERS, TEAMS } from './core.mjs?v=700';
+import { chibiHeads } from './chibi.mjs?v=700';
+import { coachOutfit } from './coach.mjs?v=700';
 
 export function buildModels(T, soft) {
   const heads = chibiHeads(T, soft);
@@ -282,6 +283,20 @@ export function buildModels(T, soft) {
       512,
       512
     );
+    // Wrap the front photograph across the central chest UV seam, keeping the printed back.
+    if(!ref&&!player.keeper&&(outfit==='classic'||outfit==='gold')&&typeof Image!=='undefined'){
+      const src=new Image(), crop=[
+      [119,48,182,337],[104,46,205,350],[109,86,203,325],[100,54,220,350],
+      [98,25,227,345],[95,76,230,330],[113,42,194,358],[107,89,206,322],
+      [119,86,182,321],[110,51,200,350],[113,66,199,319],[109,73,202,325],
+      [135,66,150,285],[117,66,186,320],[121,51,178,313],[114,59,192,339],[119,157,184,258]
+      ][player.team];
+      src.onload=()=>{const c=map.image.getContext('2d');const [x,y,w,h]=crop;
+        for(const edge of [0,512])c.drawImage(src,x,y,w,h,edge-112,0,224,512);
+        for(let line=0;line<512;line+=5){c.fillStyle='#06142a12';c.fillRect(0,line,512,1)}
+        map.needsUpdate=true};
+      src.src=new URL('../assets/kit'+player.team+'.webp',import.meta.url).href;
+    }
     map.anisotropy = 4;
     const m = new T.MeshStandardMaterial({ map, roughness: 0.78, side: T.DoubleSide });
     shirts.set(id, m);
@@ -295,9 +310,16 @@ export function buildModels(T, soft) {
   const goldLeather = new T.MeshStandardMaterial({
     color: 0xffbd14, emissive: 0x804200, roughness: 0.28, metalness: 0.25
   });
+  const starTexture=new T.TextureLoader().load(new URL('../assets/final.webp',import.meta.url).href);
+  starTexture.colorSpace=T.SRGBColorSpace;
+  const leather=new T.MeshStandardMaterial({map:starTexture,roughness:.63});
+  // Paired hemispheres, perimeter inset avoids the studio backdrop in the ball photograph.
+  const spherePanel=ballGeo.clone(),vtx=spherePanel.attributes.position;
+  for(let i=0;i<vtx.count;i++)spherePanel.attributes.uv.setXY(i,.5+vtx.getX(i)*1.36,.5+vtx.getY(i)*1.36);
   const football = (parent, golden = false) => {
     const g = new T.Group();
     parent.add(g);
+    if(!golden){const skin=new T.Mesh(spherePanel,leather);skin.castShadow=true;g.add(skin);return g}
     const base = new T.Mesh(ballGeo, golden ? goldLeather : material(0xf6f6ee));
     g.add(base);
     base.castShadow = true;
@@ -418,6 +440,16 @@ export function buildModels(T, soft) {
         foot.position.y=enabled?-.42:-.273;
       }
     }
+    const bands=arms.map(({a,fore,hand},i)=>{
+      const band=form([[-.22,.128,.132],[-.14,.13,.134]],material(0xffd322),a,20);
+      const tape=form([[-.23,.095,.10],[-.155,.103,.104]],material(0xf2f6fd),fore,20);
+      const glove=oval(hand,material(0x111929),0,-.018,-.022,.095,.143,.11);
+      return {band,tape,glove};
+    });
+    const bootTrim=own();
+    for(const {foot} of legs){
+      for(let i=0;i<3;i++)oval(foot,bootTrim,0,.047-i*.012,-.127-i*.035,.092,.014,.012);
+    }
     if (ref) {
       oval(head, material(0x142334), 0, 0.325, 0, 0.519, 0.304, 0.56);
       oval(head, material(0xdef13f), 0, 0.231, -0.417, 0.43, 0.042, 0.25);
@@ -433,7 +465,10 @@ export function buildModels(T, soft) {
       trim.color.set(ref ? 0xe7f351 : k.b);
       sock.color.set(ref ? 0x151920 : k.a);
       shorts.color.set(ref ? 0x1b2229 : player.team === 1 ? k.a : k.b);
-      boot.color.set(k.boots);
+      boot.color.set(colors[player.boot]??k.boots);
+      bootTrim.color.set(['#183a9c','#202932','#151723','#101928','#4577ce','#151920','#bbb','#132345','#27357d'][player.boot]??k.b);
+      for(const {foot} of legs){foot.children[0].material=player.boot!==undefined?boot:shirt;}
+      bands.forEach(({band,tape,glove},i)=>{band.visible=player.acc===0&&i===1&&!isCoach;tape.visible=player.acc===1&&!isCoach;glove.visible=player.acc===2&&!isCoach});
       arms.forEach(({ half, cuff }, i) => {
         const home = !ref && (outfit === 'classic' || outfit === 'gold');
         const flip = home && (player.team === 0 || (player.team === 1 && !i));

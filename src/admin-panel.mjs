@@ -1,5 +1,5 @@
 import { API_BASE } from './config.mjs?v=60';
-import { PLAYERS, TEAMS } from './core.mjs?v=656';
+import { PLAYERS, TEAMS } from './core.mjs?v=700';
 
 const privateSite='https://kesitcimz-istanbul-run-admin.lastname4.chatgpt.site/?return=game';
 let grant='';

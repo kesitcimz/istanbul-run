@@ -1,6 +1,6 @@
-import { collectMissions, focusTask, missionBoard, progress, dayKey } from './missions.mjs?v=656';
-import { persist } from './profile.mjs?v=656';
-import { GOLD_REWARD, HZ, TEAMS } from './core.mjs?v=656';
+import { collectMissions, focusTask, missionBoard, progress, dayKey } from './missions.mjs?v=700';
+import { persist } from './profile.mjs?v=700';
+import { GOLD_REWARD, HZ, TEAMS } from './core.mjs?v=700';
 
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('tr-TR');
@@ -30,7 +30,7 @@ export function missionUI(profile, audio, updateMenu) {
       const teams = node('div', 'team-ticks');
       TEAMS.forEach((t, i) => {
         const ok = board.weekly.stats.teams.includes(i);
-        const el = node('span', ok ? 'played' : '', (ok ? '✓ ' : '') + ['FB', 'GS', 'BJK'][i]);
+        const el = node('span', ok ? 'played' : '', (ok ? '✓ ' : '') + t.short);
         el.title = t.name;
         teams.append(el);
       });
