@@ -1,4 +1,4 @@
-import { effect } from './effects.mjs?v=700';
+import { effect } from './effects.mjs?v=710';
 
 // Offsets and durations are in source seconds, before pitch changes.
 const DERBY = {
@@ -269,7 +269,8 @@ export class MatchAudio {
         this.speak('Son dakika, gol fırsatı!');
         break;
       case 'power':
-        this.cue(e.power, pitch);
+        this.cue(e.power === 'jet' ? 'turbo' : e.power === 'board' ? 'shield' : e.power, pitch);
+        if (e.power === 'jet') effect(this, 'rocket');
         if (e.power === 'turbo' && e.player === 4) effect(this, 'rocket');
         if (e.power === 'turbo' && e.player === 2) this.event({ type: 'press' });
         this.speak(e.text);

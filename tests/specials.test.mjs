@@ -172,7 +172,7 @@ test('the league replays every new slot from the start ticket and still accepts 
       const ticket = await post('start', {rules:old ? 6 : 64, player, name:'Test'});
       assert.equal(ticket.status, 201);
       const {id, seed} = await ticket.json();
-      const s = old ? v6.createRun(seed) : createRun(seed, {player});
+      const s = old ? v6.createRun(seed) : createRun(seed, {player,rules:64});
       const log = [];
       while (!s.ended) {
         const moves = s.tick === 119 ? ['jump'] : s.tick === 139 && !old ? ['slide'] : [];
@@ -180,7 +180,7 @@ test('the league replays every new slot from the start ticket and still accepts 
         (old ? v6.step : step)(s, moves);
       }
       now += Math.ceil(s.tick * 1000 / HZ) + 1000;
-      if (!old) assert.equal(replay(seed, log, s.tick, {player}).score, s.score);
+      if (!old) assert.equal(replay(seed, log, s.tick, {player,rules:64}).score, s.score);
       const res = await post('finish', {id, player:(player+1)%6, rules:5, log, finishTick:s.tick, score:12345678});
       assert.equal(res.status, 200);
       assert.equal((await res.json()).score, s.score);

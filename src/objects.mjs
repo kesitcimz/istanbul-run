@@ -1,5 +1,6 @@
-import { PLAYERS, defenderLane, magnetReach } from './core.mjs?v=700';
-import { magneticField } from './magnet.mjs?v=700';
+import { roadside, rideModel } from './ride.mjs?v=710';
+import { altitude, PLAYERS, defenderLane, magnetReach } from './core.mjs?v=710';
+import { magneticField } from './magnet.mjs?v=710';
 export const laneX = (l) => l * 3.15;
 export function matchObjects(T, scene, model, soft) {
   const { box, sphere, material, texture, human, line, shadow } = model;
@@ -16,6 +17,7 @@ export function matchObjects(T, scene, model, soft) {
     return obj;
   };
   const { football } = model;
+  const road = roadside(T,model);
   const field = magneticField(T, scene, soft);
   const cardText = texture(
     (c, w, h) => {
@@ -54,6 +56,21 @@ export function matchObjects(T, scene, model, soft) {
   function power(kind, parent) {
     const g = group(parent),
       shape = new T.Shape();
+    if (kind === 'jet' || kind === 'board') {
+      const prop=rideModel(T,model,g,kind);
+      if(kind==='board'){
+        prop.root.rotation.set(0,Math.PI/2,.0);
+        prop.root.scale.setScalar(.64);
+        prop.root.position.y=-.14;
+        prop.root.rotation.x=.37;
+      } else {
+        prop.root.position.y=.08;
+        prop.root.scale.setScalar(.87);
+        for(const f of prop.jets) f.scale.y=.33;
+      }
+      g.add(new T.Mesh(new T.TorusGeometry(.76,.041,7,32),material(kind==='jet'?0xffbd30:0x29f5bd,true)));
+      return g;
+    }
     if (kind === 'magnet') {
       const ring = mesh(new T.TorusGeometry(0.265, 0.105, 8, 18, Math.PI), material(0xd8314f, true), g);
       ring.rotation.z = Math.PI;
@@ -126,7 +143,9 @@ export function matchObjects(T, scene, model, soft) {
   function create(kind) {
     const g = group(scene),
       item = { g, kind };
-    if (kind === 'barrier') barrier(g);
+    if (kind === 'gate') road.gate(g);
+    else if (kind === 'bus') item.paint=road.bus(g);
+    else if (kind === 'barrier') barrier(g);
     else if (['press', 'slide', 'wall'].includes(kind)) {
       item.actor = opponent(g, kind === 'slide' ? 2 : 4);
       if (kind === 'wall') {
@@ -168,6 +187,7 @@ export function matchObjects(T, scene, model, soft) {
   for (let j = 0; j < 9; j++)
     line([-4.2, 0.35 * j, -1.38 + j * 0.153], [4.2, 0.35 * j, -1.38 + j * 0.153], 0.012, 0xf3feff, frame);
   return (s, look, phase) => {
+    const height=altitude(s);
     const limit = magnetReach(s);
     field.update(s, look);
     const live = new Set(s.rows);
@@ -186,9 +206,12 @@ export function matchObjects(T, scene, model, soft) {
       if (!it) {
         if (!pool.has(key)) pool.set(key, []);
         it = pool.get(key).pop() || create(key);
+        it.paint?.(o.club);
         active.set(o, it);
         it.g.visible = true;
       }
+      it.g.visible = !s.jet || o.kind==='ball' || (o.kind==='defender' && height>4.7);
+      if (!it.g.visible) continue;
       const burst = o.scatter == null ? 1 : T.MathUtils.smoothstep(s.tick - o.scatter, 0, 11);
       const x = burst === 1 ? laneX(defenderLane(o, s.dist)) : laneX(T.MathUtils.lerp(o.origin, o.lane, burst));
       it.g.position.set(x, 0, -dist);
@@ -200,6 +223,7 @@ export function matchObjects(T, scene, model, soft) {
         if (ball) {
           it.pickup.rotation.x = phase * 0.3;
           field.attract(it, o, s, x, look, dist, limit);
+          it.g.position.y=height;
           if (it.orbit) {
             it.orbit.position.y = it.pickup.position.y;
             it.orbit.rotation.z = phase * 0.46;
@@ -241,6 +265,7 @@ export function matchObjects(T, scene, model, soft) {
     shot.visible = age >= 0 && age < 1.06;
     frame.visible = !!s.goal || shot.visible;
     // Keep the goal beyond upcoming obstacles until the player actually shoots.
+    frame.position.y = height;
     frame.position.z = shot.visible ? -27 : -55 + (150 - s.goal) * 0.085;
     if (shot.visible) {
       const t = Math.min(age / 0.82, 1);
@@ -250,6 +275,7 @@ export function matchObjects(T, scene, model, soft) {
         shot.position.set(look * (1 - fly) + (s.topCorner ? 3.68 : 4.1) * fly - 7 * rebound,
           0.58 + 2.1 * fly + Math.sin(fly * Math.PI) - 3.4 * rebound, -27 * fly + rebound * 26);
       }
+      shot.position.y += height;
       shot.rotation.x = phase;
     }
   };

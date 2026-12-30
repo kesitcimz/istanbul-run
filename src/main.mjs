@@ -1,6 +1,6 @@
-import {market,equipped} from './store.mjs?v=700';
-import { mountAdmin } from './admin-panel.mjs?v=700';
-import { mountPenalty } from './penalty.mjs?v=700';
+import {market,equipped} from './store.mjs?v=710';
+import { mountAdmin } from './admin-panel.mjs?v=710';
+import { mountPenalty } from './penalty.mjs?v=710';
 import {
   createRun,
   step,
@@ -16,7 +16,7 @@ import {
   objective,
   pursuit,
   CUP_DISTANCE
-} from './core.mjs?v=700';
+} from './core.mjs?v=710';
 import {
   loadProfile,
   persist,
@@ -25,14 +25,14 @@ import {
   equip,
   OUTFITS,
   teamName
-} from './profile.mjs?v=700';
-import { missionUI } from './mission-ui.mjs?v=700';
-import { createView } from './render.mjs?v=700';
-import { MatchAudio } from './audio.mjs?v=700';
-import { broadcast } from './broadcast.mjs?v=700';
-import * as cloud from './cloud.mjs?v=700';
+} from './profile.mjs?v=710';
+import { missionUI } from './mission-ui.mjs?v=710';
+import { createView } from './render.mjs?v=710';
+import { MatchAudio } from './audio.mjs?v=710';
+import { broadcast } from './broadcast.mjs?v=710';
+import * as cloud from './cloud.mjs?v=710';
 
-import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=700';
+import { fillScoreCard, scoreSnapshot, readChallenge, prepareShare, challengeUrl } from './score-card.mjs?v=710';
 
 const $ = (id) => document.getElementById(id);
 const live = broadcast($);
@@ -474,7 +474,8 @@ function updateHUD() {
   $('zone').style.width = 2 * margin + '%';
   $('zone').style.left = 50 - margin + '%';
   $('combo').textContent = 'x' + multiplier(s) + ' • ' + s.combo;
-  $('power').textContent = [
+  $('power').textContent = s.jet ? '🚀 ×3 · ' + Math.ceil(s.jet / HZ) + ' sn' : [
+    s.board ? '🛹 ' + Math.ceil(s.board / HZ) + ' sn' : '',
     s.shield ? 'VAR' : '',
     s.magnet ? '🧲 ' + Math.ceil(s.magnet / HZ) + 's' : '',
     s.turbo ? '⚡ ' + Math.ceil(s.turbo / HZ) + 's' : ''
@@ -485,7 +486,7 @@ function updateHUD() {
   display('shot', s.goal > 0);
   $('shot-needle').style.left = shotPosition(s) * 100 + '%';
   $('action').textContent =
-    s.goal > 0 ? 'ŞUT' : s.cooldown > 0 ? 'ÇALIM ' + Math.ceil(s.cooldown / HZ) + 's' : 'ÇALIM';
+    s.goal > 0 ? 'ŞUT' : s.jet ? 'UÇUŞ' : s.cooldown > 0 ? 'ÇALIM ' + Math.ceil(s.cooldown / HZ) + 's' : 'ÇALIM';
   if (challengeTarget && s.score > challengeTarget && !passed) {
     passed = true;
     audio.event({ type: 'reward' });

@@ -1,15 +1,16 @@
+import * as v6 from "../server/v6.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun, step, replay, shotPosition, MAX_TICKS, route } from '../src/core.mjs';
 import { weekKey, dayKey } from '../src/profile.mjs';
 import { createLeague } from '../server/league.mjs';
-function run(seed, log = []) {
-  const s = createRun(seed);
+function run(seed, log = [], sim = {createRun,step}) {
+  const s = sim.createRun(seed);
   let i = 0;
   while (!s.ended) {
     const a = [];
     while (i < log.length && log[i][0] === s.tick + 1) a.push(log[i++][1]);
-    step(s, a);
+    sim.step(s, a);
   }
   return s;
 }
@@ -97,7 +98,7 @@ test('league API validates replay, rejects too-fast and duplicate submissions', 
     const start = await post('/start', { name: 'Test', player: 0, rules: 6 });
     assert.equal(start.status, 201);
     const token = await start.json();
-    const r = run(token.seed);
+    const r = run(token.seed, [], v6);
     const quick = await post('/finish', { id: token.id, log: [], finishTick: r.tick, score: 999999 });
     assert.equal(quick.status, 400);
     assert.equal((await post('/finish', { id: token.id, log: [], finishTick: r.tick })).status, 400);
@@ -105,7 +106,7 @@ test('league API validates replay, rejects too-fast and duplicate submissions', 
     assert.deepEqual(leaders.teams, Array(17).fill(0));
     assert.equal((await post('/start', { name: '', player: 10 })).status, 400);
     const verified = await (await post('/start', { name: 'Test', player: 0, rules: 6 })).json();
-    const finished = run(verified.seed);
+    const finished = run(verified.seed, [], v6);
     now += Math.ceil((finished.tick / 60) * 1000) + 1000;
     const posted = await post('/finish', {
       id: verified.id,
@@ -154,7 +155,7 @@ test('a device can recover its history; records survive restart and a new Istanb
     const res = await post('/start', { name: 'Derbi', player: 3, key, rules: 6 });
     assert.equal(res.headers.get('access-control-allow-origin'), 'https://kesitcimz.github.io');
     const { id, seed } = await res.json();
-    const s = run(seed);
+    const s = run(seed, [], v6);
     now += (s.tick / 60) * 1000 + 1000;
     now = Math.floor(now);
     const input = { id, finishTick: s.tick, log: [], key };

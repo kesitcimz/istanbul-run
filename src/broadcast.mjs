@@ -1,4 +1,4 @@
-import { HZ, RAGE, MASK, QUAKE_COOLDOWN, SPECIALS, pressure, finisher } from './core.mjs?v=700';
+import { FLIGHT, BOARD, HZ, RAGE, MASK, QUAKE_COOLDOWN, SPECIALS, pressure, finisher } from './core.mjs?v=710';
 
 // The chase camera sees the kit from behind. Keep the live reaction visible
 // using the same squad atlas as the 3D head and the share card.
@@ -64,6 +64,12 @@ function expression(canvas, atlas, slot, focused, active, broken, coachPortrait)
 
 const seconds = ticks => Math.ceil(ticks / HZ) + ' sn';
 function status(s, press) {
+  if(s.jet) return ['JETPACK ×3', s.jet <= HZ*2 ? 'İNİŞ • '+seconds(s.jet) : seconds(s.jet), s.jet/FLIGHT];
+  if(s.landing) return ['Güvenli iniş',seconds(s.landing),s.landing/HZ];
+  const next=s.rows.find(o=>o.kind==='defender' && o.lane===s.lane && o.at>s.dist && o.at-s.dist<=s.speed*1.4);
+  if(next?.style==='bus' || next?.style==='gate') return next.style==='bus' ?
+    ['Takım otobüsü','ŞERİT DEĞİŞTİR',1] : ['Bariyer','KAY ↓',1];
+  if(s.board) return ['Kaykay',seconds(s.board),s.board/BOARD];
   if (s.player === 3) {
     if (s.mask) return ['Maske', seconds(s.mask), s.mask / MASK];
     if (s.rage) return ['Maskeli Delirme', seconds(s.rage), s.rage / RAGE];
@@ -98,7 +104,7 @@ export function broadcast(get) {
   }
   function update(s, atlas, reduced, coachPortrait) {
     const p = pressure(s);
-    const active = !!(s.mask || s.rage || s.turbo || s.shield || s.magnet || p === 1 ||
+    const active = !!(s.jet || s.board || s.mask || s.rage || s.turbo || s.shield || s.magnet || p === 1 ||
       s.tick - s.lastQuake < 45 || s.tick - s.lastStrike < 55);
     expression(badge, atlas, s.player, !!(s.goal || s.rage || s.turbo || p > 0.7), active, !!s.rage, coachPortrait);
     const info = status(s, p);
@@ -109,7 +115,7 @@ export function broadcast(get) {
       mode.style.setProperty('--charge', info[2]);
       mode.classList.toggle('lit', active || info[1] === 'ŞİMDİ KAY ↓');
     }
-    const intensity = s.rage ? 1 : p;
+    const intensity = s.jet ? .8 : s.rage ? 1 : p;
     lines.hidden = reduced || intensity < 0.25;
     if (!lines.hidden) lines.style.opacity = intensity ** 2 * 0.68;
     get('hud').classList.toggle('review', s.tick - s.lastReview < HZ);

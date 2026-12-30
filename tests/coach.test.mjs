@@ -47,7 +47,7 @@ test('score service returns more than 50 ranked records, validates coach runs an
     const ticket = await post('/start', {name:'Okan-test',player:6,rules:64,key});
     assert.equal(ticket.status,201);
     const {id,seed} = await ticket.json();
-    const s = createRun(seed,{player:6});
+    const s = createRun(seed,{player:6,rules:64});
     while (!s.ended) step(s);
     now += Math.ceil(s.tick/HZ*1000) + 1000;
     const res = await post('/finish',{id,key,log:[],finishTick:s.tick});

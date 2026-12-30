@@ -15,7 +15,7 @@ test('team, character board, verified kick results and two-person challenge',asy
  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
  const api=async(path,d)=>{const res=await fetch('http://127.0.0.1:'+srv.address().port+'/api/'+path,d?{method:'POST',body:JSON.stringify(d)}:{});return res.json()};
  try{
- const user={key:'a'.repeat(32),name:'Yerel',player:7,team:3,rules:64};
+ const user={key:'a'.repeat(32),name:'Yerel',player:7,team:3,rules:71};
  const start=await api('start',user),s=createRun(start.seed,{player:7});while(!s.ended)step(s,[]);
  time+=600000;
  assert.equal((await api('finish',{key:user.key,id:start.id,finishTick:s.tick,log:[]})).score,s.score);

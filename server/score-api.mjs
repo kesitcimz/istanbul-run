@@ -135,9 +135,9 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
           !PLAYERS[data.player]
         )
           return error(400, 'Geçersiz oyuncu');
-        if (data.rules !== undefined && ![6, 64].includes(data.rules)) return error(400, 'Geçersiz oyun sürümü');
-        // The high word belongs to the server. 0 = 5.1, 1 = 6.0–6.3, 2 and above = deterministic squad slot.
-        const tag = data.rules === 64 ? 2 + data.player : data.rules === 6 ? 1 : 0;
+        if (data.rules !== undefined && ![6, 64, 71].includes(data.rules)) return error(400, 'Geçersiz oyun sürümü');
+        // The high word belongs to the server. 0 = 5.1, 1 = 6.0–6.3, 2–13 = v6.4–7.0, 32+ = v7.1.
+        const tag = data.rules === 71 ? 32 + data.player : data.rules === 64 ? 2 + data.player : data.rules === 6 ? 1 : 0;
         const id = newKey(),
           seed = crypto.getRandomValues(new Uint32Array(1))[0];
         // Old local clients can use their own one-off guest session.
@@ -225,7 +225,7 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
           throw Error();
         const tag = Math.floor(session.seed / VERSION_BIT);
         const simulate = tag === 0 ? legacyReplay : tag === 1 ? v6Replay : replay;
-        state = simulate(session.seed >>> 0, data.log, tick, { player: tag - 2 });
+        state = simulate(session.seed >>> 0, data.log, tick, { player: tag - (tag >= 32 ? 32 : 2), rules: tag >= 32 ? 71 : 64 });
       } catch {
         await db.prepare('DELETE FROM sessions WHERE id=? AND result IS NULL').bind(data.id).run();
         return error(400, 'Koşu doğrulanamadı');
@@ -235,7 +235,8 @@ export function scoreAPI({ clock = Date.now, allowedOrigin = 'https://kesitcimz.
         SELECT ?,owner,team,name,result,started FROM sessions WHERE id=? AND owner=? AND result IS NOT NULL
         ON CONFLICT(period,owner,team) DO UPDATE SET name=excluded.name,score=excluded.score,saved=excluded.saved
         WHERE excluded.score>records.score`);
-      const slot=Math.floor(session.seed/VERSION_BIT)-2;
+      const version=Math.floor(session.seed/VERSION_BIT);
+      const slot=version-(version>=32?32:2);
       const [, , , check] = await db.batch([
         db
           .prepare('UPDATE sessions SET result=? WHERE id=? AND owner=? AND result IS NULL')

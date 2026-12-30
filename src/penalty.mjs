@@ -1,9 +1,9 @@
-import {PLAYERS,TEAMS} from './core.mjs?v=700';
-import {buildModels} from './players.mjs?v=700';
+import {PLAYERS,TEAMS} from './core.mjs?v=710';
+import {buildModels} from './players.mjs?v=710';
 import {MeshRenderer} from './software.mjs?v=60';
-import {strike} from './strike.mjs?v=700';
-import {getCode,request} from './cloud.mjs?v=700';
-import {effect} from './effects.mjs?v=700';
+import {strike} from './strike.mjs?v=710';
+import {getCode,request} from './cloud.mjs?v=710';
+import {effect} from './effects.mjs?v=710';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const Z=-11,W=3.66,H=2.44,R=.16,BY=.18;
 const MUSLERA={name:'Fernando Muslera',shirt:'MUSLERA',number:1,team:1,skin:0xe5a880,build:1.035,face:5,keeper:true};

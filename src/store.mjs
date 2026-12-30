@@ -1,5 +1,5 @@
-import {TEAMS,PLAYERS} from './core.mjs?v=700';
-import {persist} from './profile.mjs?v=700';
+import {TEAMS,PLAYERS} from './core.mjs?v=710';
+import {persist} from './profile.mjs?v=710';
 export const boots=['Nike Mercurial Vapor 16','Nike Phantom GX 2','Nike Tiempo Legend 10','adidas Predator Elite','adidas F50 Elite','adidas Copa Pure 3','PUMA Ultra 5','PUMA Future 8','PUMA King Ultimate'];
 export const colors=['#56c2ff','#d8ff3b','#ff4935','#cbf53d','#92caff','#fff679','#efe4de','#ff6657','#468eff'];
 const accessories=['Kaptan pazubandı','Beyaz bileklik','Gece eldiveni'];

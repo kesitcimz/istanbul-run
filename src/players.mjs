@@ -1,7 +1,7 @@
-import {colors} from './store.mjs?v=700';
-import { PLAYERS, TEAMS } from './core.mjs?v=700';
-import { chibiHeads } from './chibi.mjs?v=700';
-import { coachOutfit } from './coach.mjs?v=700';
+import {colors} from './store.mjs?v=710';
+import { PLAYERS, TEAMS } from './core.mjs?v=710';
+import { chibiHeads } from './chibi.mjs?v=710';
+import { coachOutfit } from './coach.mjs?v=710';
 
 export function buildModels(T, soft) {
   const heads = chibiHeads(T, soft);

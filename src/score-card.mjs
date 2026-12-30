@@ -1,4 +1,4 @@
-import { PLAYERS, TEAMS, MAPS, route, objective } from './core.mjs?v=700';
+import { PLAYERS, TEAMS, MAPS, route, objective } from './core.mjs?v=710';
 
 const fmt = (n) => Math.floor(n).toLocaleString('tr-TR');
 // Snapshot the finished run. The wallet, personal best and online team total are separate values.
@@ -35,7 +35,7 @@ export function challengeUrl(base, score) {
   const url = new URL(base);
   url.search = '';
   url.hash = '';
-  url.searchParams.set('v', '6.5');
+  url.searchParams.set('v', '710');
   url.searchParams.set('challenge', String(score));
   return url.href;
 }
@@ -105,7 +105,7 @@ export function fillScoreCard(canvas, run, faces, coachPortrait) {
     box(389, 267, 302, 65, 34, '#ffc53518', '#ffc53599');
     label('TEST KOŞUSU', 540, 300, 28, gold, 270);
   }
-  label('V6.5', 1003, 300, 29, muted, 135, 800, 'right');
+  label('V7.1', 1003, 300, 29, muted, 135, 800, 'right');
   label(fields.route, 540, 402, 29, cyan);
   label('ISTANBUL RUN', 540, 492, 93, white, 925, 950);
   box(165, 574, 750, 151, 77, '#101c2b', run.team.primary + 'ac');

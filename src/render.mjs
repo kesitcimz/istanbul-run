@@ -1,10 +1,11 @@
-import {equipped} from './store.mjs?v=700';
-import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=700';
-import { buildModels } from './players.mjs?v=700';
-import { stadium } from './stadium.mjs?v=700';
-import { matchObjects, laneX } from './objects.mjs?v=700';
+import {rider} from './ride.mjs?v=710';
+import {equipped} from './store.mjs?v=710';
+import { PLAYERS, route, pursuit, HZ } from './core.mjs?v=710';
+import { buildModels } from './players.mjs?v=710';
+import { stadium } from './stadium.mjs?v=710';
+import { matchObjects, laneX } from './objects.mjs?v=710';
 import { MeshRenderer } from './software.mjs?v=60';
-import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=700';
+import { followThrough, fieldEffects, cameraFX } from './motion.mjs?v=710';
 
 export function createView(target, quality, portrait, profile) {
   const T = window.THREE,
@@ -104,6 +105,7 @@ export function createView(target, quality, portrait, profile) {
   sun.shadow.normalBias = 0.014;
   const hero = setup.human(lobby),
     player = setup.human(scene);
+  const ride = rider(T,setup,player);
   const effects = fieldEffects(T, scene, setup, player);
   const landing = new T.Vector3(), aiming = new T.Vector3(), cardPoint = new T.Vector3();
   const matchBall = setup.football(hero.root);
@@ -183,11 +185,12 @@ export function createView(target, quality, portrait, profile) {
     look += delta * (1 - Math.exp(-elapsed * 0.32));
     chaseX += (look - chaseX) * (1 - Math.exp(-elapsed * 0.119));
     player.root.position.set(look, 0, 0);
-    player.pose(phase, s.jump, s.skill > 0, !!cinema);
+    player.pose(phase, s.jump, s.skill > 0, !!(cinema || s.board || s.jet));
     player.body.rotation.x = player.body.rotation.z = 0;
     player.react(cinema ? null : face);
     const pushed = s.reason === "push" && cinema > 0;
     followThrough(player, s, delta, pushed ? 0 : cinema, reduced);
+    const height=ride(s,cinema,reduced);
     effects(s, cinema, reduced);
     if (s.tick - s.lastGoalTick < 24 && !cinema && !s.slide) {
       const kick = Math.sin((Math.PI * (s.tick - s.lastGoalTick)) / 24);
@@ -205,7 +208,7 @@ export function createView(target, quality, portrait, profile) {
     sky.color.set([0xe7f7ff, 0xf4ddff, 0xadcaff][loc]);
     rim.intensity = loc === 2 ? 1.88 : 0.48;
     const phone = camera.aspect < 0.85;
-    const chase = pursuit(s);
+    const chase = s.jet ? null : pursuit(s);
     referee.root.visible = !!chase || cinema > 0;
     card.visible = cinema > 0 && !pushed;
     let pull = 0;
@@ -221,13 +224,13 @@ export function createView(target, quality, portrait, profile) {
       referee.pose(phase * 1.13);
     }
     const cameraZ = (phone ? 11.3 : 7.55) + pull * 1.32;
-    camera.fov = phone ? 60 : 52;
+    camera.fov = (phone ? 60 : 52) + (reduced ? 0 : height*.87);
     camera.position.set(
       look * (phone ? 0.53 : 0.32),
-      (phone ? 5.62 : 4.12) + 0.026 * Math.cos(phase * 2) + pull * 0.81,
-      cameraZ
+      (phone ? 5.62 : 4.12) + height*1.15 + 0.026 * Math.cos(phase * 2) + pull * 0.81,
+      cameraZ + height*.22
     );
-    camera.lookAt(look * 0.18, 1.12 - pull * 0.92, -12);
+    camera.lookAt(look * 0.18, 1.12 + height*.79 - pull * 0.92, -12);
     if (pushed) {
       // Referee approaches from the runner's back, extends both arms at
       // waist height, then the runner stumbles forward and lands.

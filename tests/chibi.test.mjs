@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { PLAYERS, createRun } from '../src/core.mjs?v=700';
+import { PLAYERS, createRun } from '../src/core.mjs?v=710';
 import { buildModels } from '../src/players.mjs';
 import { challengeUrl, readChallenge, scoreSnapshot, fillScoreCard, prepareShare } from '../src/score-card.mjs';
 
@@ -57,7 +57,7 @@ test('challenge links replace previous targets and never include account data', 
   const base = 'https://example.org/game/?challenge=420&key=old#discard';
   const run = scoreSnapshot({ ...createRun(1), score: 1357 }, 'nickname', 3);
   const { url, text } = prepareShare(run, base);
-  assert.equal(url, 'https://example.org/game/?v=6.5&challenge=1357');
+  assert.equal(url, 'https://example.org/game/?v=710&challenge=1357');
   assert.equal(url, challengeUrl(base, 1357));
   assert.equal(readChallenge(new URL(url).search), 1357);
   assert.match(text, /Osimhen.*1\.357/);

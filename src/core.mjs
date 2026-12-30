@@ -164,7 +164,13 @@ export function pursuit(s) {
   return { age, duration, progress: age / duration, rewards: s.rewards };
 }
 export const MAPS = ['BOĞAZ SAHİLİ', 'KÖPRÜ GEÇİŞİ', 'GECE ARENASI'];
-export const POWER_NAMES = { shield: 'VAR Hakkı', magnet: 'Top mıknatısı', turbo: 'Turbo sprint' };
+export const FLIGHT = 15 * HZ, BOARD = 20 * HZ;
+export function altitude(s) {
+  const t = Math.min(1, (FLIGHT - s.jet) / 44, s.jet / 60);
+  return 6.8 * t * t * (3 - 2 * t);
+}
+const solid = o => o.style === 'bus' || o.style === 'gate';
+export const POWER_NAMES = { jet: 'Jetpack ×3', board: 'Kaykay', shield: 'VAR Hakkı', magnet: 'Top mıknatısı', turbo: 'Turbo sprint' };
 export function rng(seed) {
   let x = seed >>> 0 || 1;
   return () => {
@@ -175,10 +181,12 @@ export function rng(seed) {
   };
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export function createRun(seed, { map = 0, player = 5 } = {}) {
+export function createRun(seed, { map = 0, player = 5, rules = 71 } = {}) {
   if (!Number.isInteger(player) || !PLAYERS[player]) throw Error('Geçersiz oyuncu');
   return {
-    player,
+    player, rules,
+    jet: 0, board: 0, landing: 0, nextBus: 110, nextGate: 86,
+    nextJet: 165, nextBoard: 62,
     mask: player === 3 ? MASK : 0,
     rage: 0,
     reload: 0,
@@ -271,6 +279,18 @@ function spawn(s) {
   const first = n ? rest[Math.floor(rand() * 2)] : 0;
   const blocks = [first];
   if (row > 105 && rand() < 0.25 + d * 0.67) blocks.push(rest.find((l) => l !== first));
+  // Replace a row, never add traffic to one. The next row is at most 36 m away.
+  let fixture = '';
+  if (s.rules === 71) {
+    if (row >= s.nextBus) {
+      s.nextBus += 250;
+      fixture = 'bus';
+    } else if (row >= s.nextGate) {
+      s.nextGate = row + 130 + (n % 4) * 17;
+      fixture = 'gate';
+    }
+    if (fixture) blocks.length = 1;
+  }
   for (const lane of blocks) {
     const r = rand();
     const style =
@@ -283,8 +303,9 @@ function spawn(s) {
             : r < 0.66
               ? 'slide'
               : 'press';
-    const actor = { kind: 'defender', lane, at: row, style };
-    if (style === 'slide' && row > 240 && blocks.length === 1) actor.from = lane === 0 ? -safe : 0;
+    const actor = { kind: 'defender', lane, at: row, style: fixture || style };
+    if (fixture === 'bus') actor.club = ((s.seed % TEAMS.length) + Math.floor(row / 250)) % TEAMS.length;
+    if (!fixture && style === 'slide' && row > 240 && blocks.length === 1) actor.from = lane === 0 ? -safe : 0;
     s.rows.push(actor);
   }
   // Collectible runs cease to reveal every safe lane at higher difficulty.
@@ -294,7 +315,13 @@ function spawn(s) {
     for (let j = 0; j < count; j++)
       s.rows.push({ kind: 'ball', lane: safe, at: row - 8 + j * 4, golden: n % 4 === 2 && j === 0 });
   }
-  if (row >= s.nextPower) {
+  if (s.rules === 71 && !s.jet && row >= s.nextJet) {
+    s.rows.push({ kind:'jet', lane:safe, at:row + 5 });
+    s.nextJet = row + 650;
+  } else if (s.rules === 71 && !s.jet && row >= s.nextBoard) {
+    s.rows.push({ kind:'board', lane:safe, at:row + 5 });
+    s.nextBoard = row + 485;
+  } else if (row >= s.nextPower && !s.jet) {
     const powers = ['shield', 'magnet', 'turbo'];
     s.rows.push({ kind: powers[Math.floor(rand() * 3)], lane: safe, at: row + 5 });
     s.nextPower = row + 140 + d * 110 + rand() * 75;
@@ -356,7 +383,7 @@ function slide(s) {
   if (air) s.vy = -13;
   event(s, 'slide', '');
   if (!air || !finisher(s) || s.tick - s.lastJump > 30) return;
-  const target = s.rows.find(o => !o.hit && o.kind === 'defender' && o.lane === s.lane &&
+  const target = s.rows.find(o => !o.hit && o.kind === 'defender' && !solid(o) && o.lane === s.lane &&
     o.at >= s.dist && o.at - s.dist <= s.speed * 0.30);
   if (!target) return;
   target.hit = true;
@@ -373,6 +400,7 @@ function slide(s) {
   event(s, 'strike', s.topCorner ? 'DOKSAN!' : 'DİREKTEN DÖNDÜ!', { goal: s.topCorner, points });
 }
 function action(s, a) {
+  if (s.jet && (a === 'jump' || a === 'slide' || (a === 'action' && !s.goal))) return;
   if (a === 'left' || a === 'right') {
     const dir = a === 'left' ? -1 : 1;
     if (s.rage || s.pendingTurns.length) {
@@ -403,7 +431,7 @@ function action(s, a) {
         (o) =>
           !o.hit &&
           o.kind === 'defender' &&
-          o.style !== 'barrier' &&
+          !solid(o) && o.style !== 'barrier' &&
           o.lane === s.lane &&
           o.at - s.dist >= 0 &&
           o.at - s.dist <= 11 - 3 * pressure(s)
@@ -437,17 +465,26 @@ function meet(s, o) {
       });
     }
   } else if (o.kind === 'defender' && o.lane === s.lane) {
-    if (s.player === 1 && (!s.reload || s.turbo)) {
+    if (s.jet || s.landing) return;
+    if (o.style === 'gate' && s.slide && !s.jump) {
+      s.slide = Math.max(s.slide, 14);
+      s.bonus += 25 * multiplier(s);
+      combo(s);
+      event(s, 'avoid', 'Bariyerin altından geçtin!');
+    } else if (!solid(o) && s.player === 1 && (!s.reload || s.turbo)) {
       quake(s, o);
     } else if (
-      (s.jump > (o.style === 'slide' ? 0.48 : 0.82) + 0.32 * pressure(s) && o.style !== 'wall') ||
+      (!solid(o) && ((s.jump > (o.style === 'slide' ? 0.48 : 0.82) + 0.32 * pressure(s) && o.style !== 'wall') ||
       (s.slide > 0 && o.style === 'press') ||
-      (s.skill > 0 && o.style !== 'barrier') ||
+      (s.skill > 0 && o.style !== 'barrier'))) ||
       s.turbo > 0
     ) {
       s.bonus += 25 * multiplier(s);
       combo(s);
-      event(s, 'avoid', 'Rakibi geçtin!');
+      event(s, 'avoid', solid(o) ? 'Engeli geçtin!' : 'Rakibi geçtin!');
+    } else if (s.board) {
+      s.board = 0;
+      event(s, 'shield', 'Kaykay kırıldı, oyundasın!');
     } else if (s.mask) {
       crack(s);
     } else if (s.shield) {
@@ -468,6 +505,13 @@ function meet(s, o) {
       event(s, s.reason, s.reason === 'push' ? 'Hakem Okan Buruk’u itti!' : 'Hakem kırmızı kart gösterdi!');
     }
   } else if (o.lane === s.lane && POWER_NAMES[o.kind]) {
+    if (s.jet) return;
+    if (o.kind === 'board') s.board = BOARD;
+    if (o.kind === 'jet') {
+      s.jet = FLIGHT;
+      s.jump = s.vy = s.slide = s.skill = 0;
+      s.lastJump = -1000;
+    }
     if (o.kind === 'shield') s.shield = true;
     if (o.kind === 'magnet') s.magnet = 60 * 7;
     if (o.kind === 'turbo') s.turbo = 60 * 3;
@@ -487,7 +531,7 @@ function runningSpeed(s, dist, ahead = 0) {
 export function magnetReach(s) {
   let end = s.dist;
   for (let i = 1; i <= 0.8 * HZ && i < s.magnet; i++)
-    end += runningSpeed(s, end, i) / HZ;
+    end += runningSpeed(s, end, i) * (s.jet >= i ? 3 : 1) / HZ;
   return end;
 }
 export function step(s, inputs = []) {
@@ -495,6 +539,8 @@ export function step(s, inputs = []) {
   s.events = [];
   s.tick++;
   for (const k of ['magnet', 'turbo', 'skill', 'cooldown', 'slide', 'rage']) s[k] = Math.max(0, s[k] - 1);
+  if (!s.jet && s.board) s.board--;
+  if (s.landing) s.landing--;
   powers(s);
   if (s.whistle >= 0 && s.escape < Math.min(2 * HZ, s.rewards * 17)) s.escape++;
   if (s.goal > 0 && --s.goal === 0) event(s, 'miss', 'Gol fırsatı kaçtı.');
@@ -507,7 +553,8 @@ export function step(s, inputs = []) {
       s.lastLand = s.tick;
     }
   }
-  s.speed = runningSpeed(s, s.dist);
+  const flying = s.jet > 0;
+  s.speed = runningSpeed(s, s.dist) * (flying ? 3 : 1);
   const old = s.dist;
   s.dist += s.speed / HZ;
   if (boost(s) > 1) s.bonus += (Math.floor(s.dist * 2) - Math.floor(old * 2)) * (boost(s) - 1);
@@ -526,6 +573,13 @@ export function step(s, inputs = []) {
     }
   }
   s.rows = s.rows.filter((o) => !o.hit && o.at > s.dist - 8);
+  if (flying && --s.jet === 0) {
+    s.lastLand = s.tick;
+    s.landing = HZ;
+    s.nextJet = s.dist + 690;
+    s.nextBoard = Math.max(s.nextBoard, s.dist + 105);
+    event(s, 'land', 'İniş tamam • 1 sn koruma');
+  }
   const stage = Math.floor(s.dist / 400);
   if (stage > s.stage && !s.ended) {
     s.stage = stage;
@@ -549,7 +603,7 @@ export function step(s, inputs = []) {
   return s;
 }
 // Rebuild a completed run from the server's own seed and an ordered input log.
-export function replay(seed, log, finishTick, { map = 0, player = 5 } = {}) {
+export function replay(seed, log, finishTick, { map = 0, player = 5, rules = 71 } = {}) {
   if (
     !Number.isInteger(finishTick) ||
     finishTick < 1 ||
@@ -575,7 +629,7 @@ export function replay(seed, log, finishTick, { map = 0, player = 5 } = {}) {
     if (perTick > 2) throw Error('Fazla girdi');
     prev = entry[0];
   }
-  const state = createRun(seed, { map, player });
+  const state = createRun(seed, { map, player, rules });
   let i = 0;
   while (state.tick < finishTick && !state.ended) {
     const inputs = [];
